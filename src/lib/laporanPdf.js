@@ -1,11 +1,13 @@
 // ========================================
 // FILE: lib/laporanPdf.js
-// DESKRIPSI: Membuat file PDF "Rekap Permohonan Layanan" (kertas A4) dari data rekap.
+// DESKRIPSI: Membuat file PDF "Rekap Permohonan Layanan Diterima" (kertas A4) dari data rekap.
+// Sesuai permintaan Dinsos, PDF HANYA berisi usulan yang DITERIMA (berkas lengkap) = data bersih.
+// Usulan ditolak, dibatalkan/tidak hadir, dan yang belum selesai TIDAK dimasukkan.
 // Isi laporan (tersusun runtut agar enak dibaca saat laporan akhir bulan):
 //   Kop surat Dinas Sosial (teks, tanpa logo) -> Judul & periode -> Keterangan laporan
-//   A. Ringkasan          -> angka total, selesai, diproses, menunggu, batal, online/langsung
+//   A. Ringkasan          -> jumlah usulan diterima, daftar online / langsung
 //   B. Rincian per jenis layanan (tabel, diurutkan dari yang terbanyak) + baris jumlah
-//   C. Grafik jumlah permohonan per layanan (batang mendatar)
+//   C. Grafik jumlah usulan diterima per layanan (batang mendatar)
 //   D. Catatan            -> penjelasan cara menghitung
 //   Kolom tanda tangan (dibuat oleh petugas, mengetahui pimpinan) + nomor halaman
 // Memakai pustaka jsPDF + jspdf-autotable, dimuat hanya saat tombol "Unduh PDF" ditekan.
@@ -87,7 +89,16 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   const periode = teksPeriode(rekap, jenisPeriode)
   const sekarang = new Date()
   const waktuCetak = `${sekarang.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, pukul ${sekarang.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`
-  const t = rekap.total
+  // Angka yang dipakai PDF: hanya usulan DITERIMA per layanan
+  const data = rekap.layanan.map((l) => ({
+    ...l,
+    jumlah: l.diterima ?? l.selesai ?? 0,
+    on: l.diterima_online ?? 0,
+    lang: l.diterima_langsung ?? 0,
+  }))
+  const total = data.reduce((a, l) => a + l.jumlah, 0)
+  const totalOnline = data.reduce((a, l) => a + l.on, 0)
+  const totalLangsung = data.reduce((a, l) => a + l.lang, 0)
 
   // ===== 1. KOP SURAT (teks saja, tanpa logo; lambang resmi bisa ditambahkan nanti) =====
   doc.setTextColor(...HITAM)
@@ -110,8 +121,8 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   // ===== 2. JUDUL & PERIODE =====
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(13)
-  doc.text('REKAP PERMOHONAN LAYANAN', LEBAR / 2, 49, { align: 'center' })
-  const lebarJudul = doc.getTextWidth('REKAP PERMOHONAN LAYANAN')
+  doc.text('REKAP PERMOHONAN LAYANAN DITERIMA', LEBAR / 2, 49, { align: 'center' })
+  const lebarJudul = doc.getTextWidth('REKAP PERMOHONAN LAYANAN DITERIMA')
   doc.setLineWidth(0.4)
   doc.line(LEBAR / 2 - lebarJudul / 2, 50.2, LEBAR / 2 + lebarJudul / 2, 50.2)
   doc.setFont('helvetica', 'normal')
@@ -137,17 +148,15 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
 
   // ===== A. RINGKASAN =====
   y = judulBagian(doc, y, 'A. Ringkasan')
-  // Kotak-kotak angka utama berdampingan
+  // Tiga kotak angka utama berdampingan
   const kotak = [
-    ['Total Permohonan', angka(t.total), BIRU],
-    ['Selesai', `${angka(t.selesai)}  (${persen(t.selesai, t.total)})`, [5, 150, 105]],
-    ['Sedang Diproses', angka(t.diproses), [124, 58, 237]],
-    ['Menunggu', angka(t.menunggu), [217, 119, 6]],
-    ['Batal / Tidak Hadir', angka(t.dibatalkan), [225, 29, 72]],
+    ['Usulan Diterima', angka(total), [5, 150, 105]],
+    ['Daftar Online', `${angka(totalOnline)}  (${persen(totalOnline, total)})`, BIRU],
+    ['Langsung di Kantor', `${angka(totalLangsung)}  (${persen(totalLangsung, total)})`, [217, 119, 6]],
   ]
-  const lebarKotak = (LEBAR - MARGIN * 2 - 4 * 3) / 5
+  const lebarKotak = (LEBAR - MARGIN * 2 - 2 * 4) / 3
   kotak.forEach(([label, nilai, warna], i) => {
-    const x = MARGIN + i * (lebarKotak + 3)
+    const x = MARGIN + i * (lebarKotak + 4)
     doc.setFillColor(248, 250, 252)
     doc.setDrawColor(226, 232, 240)
     doc.setLineWidth(0.3)
@@ -155,82 +164,72 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
     doc.setFillColor(...warna)
     doc.rect(x, y + 2, 1.2, 15, 'F')
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.5)
+    doc.setFontSize(8)
     doc.setTextColor(...ABU)
     doc.text(label, x + 4, y + 6.5)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(i === 1 ? 11 : 14)
+    doc.setFontSize(i === 0 ? 15 : 12)
     doc.setTextColor(...warna)
     doc.text(nilai, x + 4, y + 14.5)
   })
-  y += 24
-  // Cara pendaftaran (online vs langsung), dijumlah dari semua layanan
-  const online = rekap.layanan.reduce((a, l) => a + (l.online || 0), 0)
-  const langsung = rekap.layanan.reduce((a, l) => a + (l.langsung || 0), 0)
-  const layananTerbanyak = [...rekap.layanan].sort((a, b) => b.total - a.total)[0]
+  y += 25
+  // Layanan dengan usulan diterima terbanyak
+  const terbanyak = [...data].sort((a, b) => b.jumlah - a.jumlah)[0]
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9.5)
   doc.setTextColor(...HITAM)
-  doc.text(`Cara pendaftaran: online ${angka(online)} (${persen(online, t.total)}), langsung di kantor ${angka(langsung)} (${persen(langsung, t.total)}).`, MARGIN, y)
-  y += 5
-  if (layananTerbanyak && layananTerbanyak.total > 0) {
-    doc.text(`Layanan paling banyak diminta: ${layananTerbanyak.nama_layanan} (#${layananTerbanyak.kode}) sebanyak ${angka(layananTerbanyak.total)} permohonan.`, MARGIN, y)
-    y += 5
+  if (terbanyak && terbanyak.jumlah > 0) {
+    doc.text(`Layanan dengan usulan diterima terbanyak: ${terbanyak.nama_layanan} (#${terbanyak.kode}) sebanyak ${angka(terbanyak.jumlah)} usulan.`, MARGIN, y)
+  } else {
+    doc.text('Belum ada usulan yang diterima pada periode ini.', MARGIN, y)
   }
-  y += 4
+  y += 9
 
   // ===== B. RINCIAN PER JENIS LAYANAN =====
   y = pastikanRuang(doc, y, 40)
   y = judulBagian(doc, y, 'B. Rincian per Jenis Layanan')
-  // Urutkan dari total terbanyak, lalu menurut abjad
-  const urut = [...rekap.layanan].sort((a, b) => b.total - a.total || a.nama_layanan.localeCompare(b.nama_layanan))
+  // Urutkan dari jumlah terbanyak, lalu menurut abjad
+  const urut = [...data].sort((a, b) => b.jumlah - a.jumlah || a.nama_layanan.localeCompare(b.nama_layanan))
   autoTable(doc, {
     startY: y + 1,
     margin: { left: MARGIN, right: MARGIN },
-    head: [['No', 'Kode', 'Jenis Layanan', 'Total', 'Selesai', 'Diproses', 'Menunggu', 'Batal', '% Selesai']],
-    body: urut.map((l, i) => [
-      i + 1, `#${l.kode}`, l.nama_layanan, angka(l.total), angka(l.selesai), angka(l.diproses),
-      angka(l.menunggu), angka(l.dibatalkan), persen(l.selesai, l.total),
-    ]),
-    foot: [['', '', 'JUMLAH', angka(t.total), angka(t.selesai), angka(t.diproses), angka(t.menunggu), angka(t.dibatalkan), persen(t.selesai, t.total)]],
+    head: [['No', 'Kode', 'Jenis Layanan', 'Online', 'Langsung', 'Jumlah Diterima']],
+    body: urut.map((l, i) => [i + 1, `#${l.kode}`, l.nama_layanan, angka(l.on), angka(l.lang), angka(l.jumlah)]),
+    foot: [['', '', 'JUMLAH', angka(totalOnline), angka(totalLangsung), angka(total)]],
     theme: 'grid',
-    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.8, lineColor: [203, 213, 225], lineWidth: 0.2, textColor: HITAM, valign: 'middle' },
-    headStyles: { fillColor: BIRU, textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 8, cellPadding: { top: 2, bottom: 2, left: 0.8, right: 0.8 } },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, lineColor: [203, 213, 225], lineWidth: 0.2, textColor: HITAM, valign: 'middle' },
+    headStyles: { fillColor: BIRU, textColor: 255, fontStyle: 'bold', halign: 'center', fontSize: 8.5 },
     footStyles: { fillColor: BIRU_MUDA, textColor: HITAM, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
-      // Lebar kolom (mm) diatur agar judul kolom & kode tidak terpotong ke baris baru
-      0: { halign: 'center', cellWidth: 8 },
-      1: { cellWidth: 29, textColor: BIRU, fontStyle: 'bold', fontSize: 8 },
-      3: { halign: 'center', fontStyle: 'bold', cellWidth: 12 },
-      4: { halign: 'center', cellWidth: 13 },
-      5: { halign: 'center', cellWidth: 15 },
-      6: { halign: 'center', cellWidth: 17 },
-      7: { halign: 'center', cellWidth: 11 },
-      8: { halign: 'center', cellWidth: 16 },
+      0: { halign: 'center', cellWidth: 10 },
+      1: { cellWidth: 32, textColor: BIRU, fontStyle: 'bold', fontSize: 8.5 },
+      3: { halign: 'center', cellWidth: 18 },
+      4: { halign: 'center', cellWidth: 20 },
+      5: { halign: 'center', fontStyle: 'bold', cellWidth: 28 },
     },
-    // Rata tengah untuk angka di baris jumlah
     didParseCell: (d) => {
+      // Rata tengah untuk angka di baris jumlah
       if (d.section === 'foot' && d.column.index >= 3) d.cell.styles.halign = 'center'
-      // Baris layanan tanpa permohonan dibuat abu-abu agar yang ada isinya lebih menonjol
-      if (d.section === 'body' && urut[d.row.index]?.total === 0 && d.column.index !== 1) d.cell.styles.textColor = [148, 163, 184]
+      // Layanan tanpa usulan diterima dibuat abu-abu agar yang ada isinya lebih menonjol
+      if (d.section === 'body' && urut[d.row.index]?.jumlah === 0 && d.column.index !== 1) d.cell.styles.textColor = [148, 163, 184]
     },
   })
   y = doc.lastAutoTable.finalY + 10
 
   // ===== C. GRAFIK =====
-  const adaIsi = urut.filter((l) => l.total > 0)
+  const adaIsi = urut.filter((l) => l.jumlah > 0)
   y = pastikanRuang(doc, y, 20 + adaIsi.length * 8)
-  y = judulBagian(doc, y, 'C. Grafik Jumlah Permohonan per Layanan')
+  y = judulBagian(doc, y, 'C. Grafik Usulan Diterima per Layanan')
   y += 3
   if (adaIsi.length === 0) {
     doc.setFont('helvetica', 'italic')
     doc.setFontSize(9.5)
     doc.setTextColor(...ABU)
-    doc.text('Belum ada permohonan pada periode ini.', MARGIN, y + 2)
+    doc.text('Belum ada usulan yang diterima pada periode ini.', MARGIN, y + 2)
     y += 10
   } else {
-    const maks = Math.max(...adaIsi.map((l) => l.total))
+    const maks = Math.max(...adaIsi.map((l) => l.jumlah))
     const lebarLabel = 48
     const lebarBatang = LEBAR - MARGIN * 2 - lebarLabel - 16
     adaIsi.forEach((l) => {
@@ -240,37 +239,18 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
       doc.setFontSize(8.5)
       doc.setTextColor(...HITAM)
       doc.text(doc.splitTextToSize(l.nama_layanan, lebarLabel - 2)[0], MARGIN, y + 3.6)
-      // Batang: hijau = selesai, ungu = diproses, oranye = menunggu
+      // Batang hijau sepanjang jumlah usulan diterima
       const x0 = MARGIN + lebarLabel
-      const skala = lebarBatang / maks
       doc.setFillColor(241, 245, 249)
       doc.roundedRect(x0, y, lebarBatang, 5, 1, 1, 'F')
-      let x = x0
-      ;[['selesai', [16, 185, 129]], ['diproses', [167, 139, 250]], ['menunggu', [251, 191, 36]]].forEach(([k, warna]) => {
-        const w = (l[k] || 0) * skala
-        if (w > 0) {
-          doc.setFillColor(...warna)
-          doc.rect(x, y, w, 5, 'F')
-          x += w
-        }
-      })
-      // Angka total di ujung kanan batang
+      doc.setFillColor(16, 185, 129)
+      doc.rect(x0, y, (l.jumlah / maks) * lebarBatang, 5, 'F')
+      // Angka di ujung kanan batang
       doc.setFont('helvetica', 'bold')
-      doc.text(angka(l.total), x0 + lebarBatang + 3, y + 3.8)
+      doc.text(angka(l.jumlah), x0 + lebarBatang + 3, y + 3.8)
       y += 8
     })
-    // Keterangan warna batang
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.5)
-    doc.setTextColor(...ABU)
-    let xk = MARGIN + lebarLabel
-    ;[['Selesai', [16, 185, 129]], ['Diproses', [167, 139, 250]], ['Menunggu', [251, 191, 36]]].forEach(([label, warna]) => {
-      doc.setFillColor(...warna)
-      doc.rect(xk, y - 2.5, 3, 3, 'F')
-      doc.text(label, xk + 4.5, y)
-      xk += 24
-    })
-    y += 8
+    y += 6
   }
 
   // ===== D. CATATAN =====
@@ -280,10 +260,9 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   doc.setFontSize(8.8)
   doc.setTextColor(...HITAM)
   const catatan = [
-    'Satu permohonan = satu nomor antrean yang terdaftar di SAPA DINSOS (daftar online maupun langsung di kantor).',
-    '"Total Permohonan" tidak termasuk antrean yang dibatalkan atau pengunjungnya tidak hadir saat dipanggil.',
-    '"Menunggu" = belum dipanggil (termasuk yang sudah diverifikasi), "Diproses" = sedang dipanggil/dilayani petugas.',
-    'Jenis layanan dicatat sesuai pilihan saat pendaftaran antrean.',
+    'Laporan ini hanya memuat usulan yang DITERIMA, yaitu berkas persyaratannya sudah diperiksa lengkap oleh petugas pelayanan dan usulan diproses.',
+    'Usulan yang ditolak karena syarat belum lengkap, antrean yang dibatalkan atau tidak hadir, serta antrean yang belum selesai dilayani tidak dihitung.',
+    'Satu usulan = satu nomor antrean di SAPA DINSOS (daftar online maupun langsung di kantor). Jenis layanan dicatat sesuai pilihan saat pendaftaran.',
   ]
   catatan.forEach((c, i) => {
     const baris = doc.splitTextToSize(`${i + 1}.  ${c}`, LEBAR - MARGIN * 2 - 4)
@@ -322,7 +301,7 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(...ABU)
-    doc.text(`SAPA DINSOS  •  Rekap Permohonan Layanan  •  ${periode}`, MARGIN, TINGGI - 9.5, { maxWidth: 140 })
+    doc.text(`SAPA DINSOS  •  Rekap Permohonan Layanan Diterima  •  ${periode}`, MARGIN, TINGGI - 9.5, { maxWidth: 140 })
     doc.text(`Halaman ${i} dari ${jumlahHalaman}`, LEBAR - MARGIN, TINGGI - 9.5, { align: 'right' })
   }
 
@@ -330,5 +309,5 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   // Nama file: Rekap-Layanan_2026-11.pdf (bulanan), _2026-11-23.pdf (harian), atau rentang tanggal
   let akhiran = rekap.dari === rekap.sampai ? rekap.dari : `${rekap.dari}_sd_${rekap.sampai}`
   if (jenisPeriode === 'bulan' || jenisPeriode === 'pilih-bulan') akhiran = rekap.dari.slice(0, 7)
-  doc.save(`Rekap-Layanan_${akhiran}.pdf`)
+  doc.save(`Rekap-Layanan-Diterima_${akhiran}.pdf`)
 }

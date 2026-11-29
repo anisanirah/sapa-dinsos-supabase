@@ -326,7 +326,13 @@ const RUTE = [
   ['GET',  /^\/pelayanan\/saya$/,               () => rpc('pelayanan_saya')],
   ['PUT',  /^\/antreans\/(\d+)\/call$/,         (m) => rpc('ambil_antrean', { p_id: Number(m[1]) })],
   ['PUT',  /^\/antreans\/(\d+)\/mulai$/,        (m) => rpc('mulai_layani', { p_id: Number(m[1]) })],
-  ['PUT',  /^\/antreans\/(\d+)\/selesai$/,      (m) => rpc('selesai_layani', { p_id: Number(m[1]) })],
+  // Selesai + hasil pemeriksaan berkas: diterima (lengkap) / ditolak (syarat kurang + catatan)
+  ['PUT',  /^\/antreans\/(\d+)\/selesai$/,      (m, b) => rpc('selesai_layani', {
+    p_id: Number(m[1]),
+    p_hasil: b?.hasil ?? 'diterima',
+    p_syarat_kurang: b?.syarat_kurang?.length ? b.syarat_kurang : null,
+    p_catatan: b?.catatan || null,
+  })],
   ['PUT',  /^\/antreans\/(\d+)\/tidak-hadir$/,  (m) => rpc('tidak_hadir', { p_id: Number(m[1]) })],
   // Tampilkan panggilan di layar TV ruang tunggu (saat "Ambil" & "Panggil Ulang")
   ['PUT',  /^\/antreans\/(\d+)\/umumkan$/,      (m, b) => rpc('umumkan_panggilan', { p_id: Number(m[1]), p_loket: Number(b?.loket) })],

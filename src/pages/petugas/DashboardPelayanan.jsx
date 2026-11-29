@@ -6,7 +6,8 @@
 //  - Klik "Ambil"        : TERVERIFIKASI -> DIPANGGIL (komputer loket mengumumkan panggilan lewat speaker)
 //  - Klik "Panggil Ulang": mengulang pengumuman suara (status tidak berubah)
 //  - Klik "Mulai Layani" : DIPANGGIL     -> DILAYANI
-//  - Klik "Selesai"      : DILAYANI      -> SELESAI
+//  - Klik "Diterima"     : DILAYANI      -> SELESAI (berkas lengkap, usulan diproses)
+//  - Klik "Tolak"        : DILAYANI      -> SELESAI (syarat belum lengkap, usulan ditolak)
 //  - Klik "Tidak Hadir"  : DIPANGGIL     -> DIBATALKAN (pengunjung tidak datang)
 // Satu petugas hanya memegang SATU antrean. Data diperbarui otomatis setiap 5 detik.
 // ========================================
@@ -15,8 +16,10 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  LayoutGrid, ChevronDown, Phone, ClipboardList,
+  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2,
 } from 'lucide-react'
+// Jendela centang syarat yang kurang saat usulan ditolak
+import DialogTolakBerkas from '../../components/DialogTolakBerkas'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../../lib/api'
 // Fungsi bantu format jam, pesan error, dan alamat singkat
@@ -61,6 +64,8 @@ export default function DashboardPelayanan() {
   const jumlahSebelumnya = useRef(null)
   // Nomor loket komputer ini (dipakai dalam kalimat panggilan), bisa diubah petugas
   const [loket, setLoket] = useState(() => ambilNomorLoket(user?.profile?.nama))
+  // Antrean yang sedang dibuka di jendela "Tolak usulan" (null = jendela tertutup)
+  const [antreanDitolak, setAntreanDitolak] = useState(null)
   // false = komputer ini tidak punya suara berbahasa Indonesia (tampilkan peringatan)
   const [suaraIndonesia, setSuaraIndonesia] = useState(true)
 
@@ -107,10 +112,11 @@ export default function DashboardPelayanan() {
   // Menjalankan aksi tombol (Ambil / Mulai / Selesai / Tidak Hadir)
   // Fungsi umum untuk semua tombol: kirim PUT /api/antreans/{id}/{jalur}
   // Mengembalikan true jika berhasil
-  const aksi = async (antrean, jalur, pesanGagal) => {
+  // badan: data tambahan yang dikirim (misal hasil pemeriksaan berkas)
+  const aksi = async (antrean, jalur, pesanGagal, badan) => {
     setSedangKlik(antrean.id)
     try {
-      const res = await api.put(`/antreans/${antrean.id}/${jalur}`)
+      const res = await api.put(`/antreans/${antrean.id}/${jalur}`, badan)
       toast.success(res.data.message)
       return true
     } catch (err) {
@@ -169,8 +175,25 @@ export default function DashboardPelayanan() {
   }
   // "Mulai Layani": DIPANGGIL -> DILAYANI
   const mulai = (a) => aksi(a, 'mulai', 'Gagal memulai pelayanan.')
-  // "Selesai": DILAYANI -> SELESAI
-  const selesai = (a) => aksi(a, 'selesai', 'Gagal menyelesaikan pelayanan.')
+  // "Diterima": berkas lengkap -> SELESAI, usulan diproses (minta konfirmasi dulu)
+  const terima = async (a) => {
+    const yakin = await tanya({
+      varian: 'info',
+      judul: 'Berkas lengkap?',
+      pesan: 'Usulan akan DITERIMA dan diproses, lalu masuk ke rekap & laporan PDF.',
+      antrean: { nomor: a.nomor_antrean, nama: a.nama_tampil, keterangan: a.layanan?.nama_layanan },
+      teksYa: 'Ya, Terima',
+    })
+    if (!yakin) return
+    aksi(a, 'selesai', 'Gagal menyelesaikan pelayanan.', { hasil: 'diterima' })
+  }
+  // "Tolak": buka jendela centang syarat yang kurang
+  const tolak = (a) => setAntreanDitolak(a)
+  // Kirim penolakan dari jendela: syarat kurang + catatan
+  const kirimTolak = async ({ syarat_kurang, catatan }) => {
+    const berhasil = await aksi(antreanDitolak, 'selesai', 'Gagal menolak usulan.', { hasil: 'ditolak', syarat_kurang, catatan })
+    if (berhasil) setAntreanDitolak(null)
+  }
   // "Tidak Hadir": DIPANGGIL -> DIBATALKAN (minta konfirmasi dulu)
   const tidakHadir = async (a) => {
     const yakin = await tanya({
@@ -348,19 +371,31 @@ export default function DashboardPelayanan() {
                     </>
                   )}
 
-                  {/* Status DILAYANI: tombol Selesai */}
+                  {/* Status DILAYANI: periksa berkas, lalu Tolak (syarat kurang) atau Diterima (lengkap) */}
                   {milikSaya.status === 'dilayani' && (
                     <>
                       <p className="text-center text-sm text-slate-600 mt-4">
-                        Dilayani sejak pukul {formatJam(milikSaya.waktu_mulai_dilayani)}.
+                        Dilayani sejak pukul {formatJam(milikSaya.waktu_mulai_dilayani)}. Periksa kelengkapan berkas pengunjung.
                       </p>
-                      <button
-                        onClick={() => selesai(milikSaya)}
-                        disabled={sedangKlik === milikSaya.id}
-                        className="w-full mt-4 py-3.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-lg shadow-md shadow-green-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
-                      >
-                        {sedangKlik === milikSaya.id ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />} Selesai
-                      </button>
+                      <div className="grid grid-cols-2 gap-3 mt-4">
+                        <button
+                          onClick={() => tolak(milikSaya)}
+                          disabled={sedangKlik === milikSaya.id}
+                          className="py-3.5 rounded-xl border-2 border-red-300 text-red-600 font-bold hover:bg-red-50 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                        >
+                          <FileX2 size={20} /> Tolak
+                        </button>
+                        <button
+                          onClick={() => terima(milikSaya)}
+                          disabled={sedangKlik === milikSaya.id}
+                          className="py-3.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-md shadow-green-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                        >
+                          {sedangKlik === milikSaya.id ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />} Diterima
+                        </button>
+                      </div>
+                      <p className="text-center text-xs text-slate-500 mt-2">
+                        Tolak = syarat belum lengkap &nbsp;•&nbsp; Diterima = berkas lengkap, usulan diproses
+                      </p>
                     </>
                   )}
                 </>
@@ -450,6 +485,16 @@ export default function DashboardPelayanan() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* ===== JENDELA TOLAK USULAN (centang syarat yang kurang) ===== */}
+      {antreanDitolak && (
+        <DialogTolakBerkas
+          antrean={antreanDitolak}
+          sedangKirim={sedangKlik === antreanDitolak.id}
+          onBatal={() => setAntreanDitolak(null)}
+          onKirim={kirimTolak}
+        />
       )}
     </div>
   )

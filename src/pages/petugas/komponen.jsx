@@ -78,7 +78,16 @@ export function StatCard({ icon, label, value, sub, color }) {
   )
 }
 
-export function BadgeStatus({ status }) {
+// hasil (opsional): hasil pemeriksaan berkas untuk antrean selesai ('diterima' / 'ditolak')
+export function BadgeStatus({ status, hasil }) {
+  // Selesai tetapi syarat belum lengkap -> badge merah "Ditolak"
+  if (status === 'selesai' && hasil === 'ditolak') {
+    return <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Ditolak</span>
+  }
+  // Selesai dengan berkas lengkap -> badge hijau "Diterima"
+  if (status === 'selesai' && hasil === 'diterima') {
+    return <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Diterima</span>
+  }
   return (
     <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${WARNA_STATUS[status] || 'bg-gray-100 text-gray-700'}`}>
       {labelStatus(status)}

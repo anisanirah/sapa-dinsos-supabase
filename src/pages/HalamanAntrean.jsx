@@ -363,9 +363,19 @@ function HalamanAntrean() {
                     <Calendar size={14} />
                     {formatTanggal(item.tanggal)}
                   </div>
-                  <div className={`riwayat-status ${getStatusClass(item.status)}`} title={item.alasan_batal || ''}>
-                    {labelStatus(item.status)}
-                  </div>
+                  {/* Usulan ditolak ditampilkan merah beserta syarat yang kurang (arahkan kursor untuk melihat) */}
+                  {item.status === 'selesai' && item.hasil === 'ditolak' ? (
+                    <div
+                      className="riwayat-status status-dibatalkan"
+                      title={['Syarat belum lengkap', ...(item.syarat_kurang || []), item.catatan_hasil].filter(Boolean).join(' • ')}
+                    >
+                      Ditolak
+                    </div>
+                  ) : (
+                    <div className={`riwayat-status ${getStatusClass(item.status)}`} title={item.alasan_batal || ''}>
+                      {item.status === 'selesai' && item.hasil === 'diterima' ? 'Diterima' : labelStatus(item.status)}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

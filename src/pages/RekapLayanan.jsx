@@ -7,10 +7,12 @@
 // badge status di halaman lain:
 //   kuning (amber) = menunggu (belum dipanggil)
 //   ungu (violet)  = sedang diproses (dipanggil/dilayani)
-//   hijau          = selesai
+//   hijau          = selesai & DITERIMA (berkas lengkap, usulan diproses)
+//   merah          = selesai tetapi DITOLAK (syarat belum lengkap)
 //   merah muda     = batal / tidak hadir (tidak dihitung dalam total)
 // Periode bisa dipilih: hari ini, bulan ini, bulan tertentu, atau rentang tanggal.
-// Tombol "Unduh PDF" membuat laporan resmi berkop surat (lihat lib/laporanPdf.js).
+// Tombol "Unduh PDF" membuat laporan resmi berkop surat yang HANYA berisi usulan DITERIMA
+// (data bersih), lihat lib/laporanPdf.js.
 // Data diambil dari fungsi Supabase "rekap_layanan" (lihat supabase/05_rekap_layanan.sql).
 // ========================================
 
@@ -18,7 +20,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react'
 // Ikon-ikon dari lucide-react
 import {
-  Clock3, RefreshCw, CheckCircle2, XCircle, BarChart3, FileDown, Loader2, Layers, Sparkles,
+  Clock3, RefreshCw, CheckCircle2, XCircle, BarChart3, FileDown, Loader2, Layers, Sparkles, FileX2,
 } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
@@ -37,8 +39,9 @@ const JEDA_REFRESH = 30000
 // Warna setiap kelompok status (dipakai di semua bagian halaman agar seragam)
 const WARNA = {
   menunggu: { teks: 'text-amber-600', latar: 'bg-amber-50', batang: 'bg-amber-400', ikon: Clock3, label: 'Menunggu' },
-  diproses: { teks: 'text-violet-600', latar: 'bg-violet-50', batang: 'bg-violet-400', ikon: RefreshCw, label: 'Diproses' },
-  selesai: { teks: 'text-emerald-600', latar: 'bg-emerald-50', batang: 'bg-emerald-500', ikon: CheckCircle2, label: 'Selesai' },
+  diproses: { teks: 'text-violet-600', latar: 'bg-violet-50', batang: 'bg-violet-400', ikon: RefreshCw, label: 'Sedang dilayani' },
+  diterima: { teks: 'text-emerald-600', latar: 'bg-emerald-50', batang: 'bg-emerald-500', ikon: CheckCircle2, label: 'Diterima' },
+  ditolak: { teks: 'text-red-600', latar: 'bg-red-50', batang: 'bg-red-400', ikon: FileX2, label: 'Ditolak' },
   dibatalkan: { teks: 'text-rose-500', latar: 'bg-rose-50', batang: 'bg-rose-300', ikon: XCircle, label: 'Batal' },
 }
 
@@ -61,6 +64,13 @@ function tanggalPanjang(iso) {
   if (!iso) return ''
   const [th, bl, tg] = iso.split('-').map(Number)
   return new Date(th, bl - 1, tg).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+// Melengkapi angka diterima/ditolak jika database belum memakai 09_hasil_layanan.sql
+// (antrean selesai dianggap diterima, ditolak = 0)
+function lengkapiHasil(data) {
+  const isi = (x) => ({ ...x, diterima: x.diterima ?? x.selesai ?? 0, ditolak: x.ditolak ?? 0 })
+  return { ...data, total: isi(data.total), layanan: data.layanan.map(isi) }
 }
 
 // Pilihan periode yang tersedia
@@ -86,11 +96,11 @@ function ChipStatus({ jenis, nilai }) {
   )
 }
 
-// Batang kemajuan bertumpuk: porsi menunggu, diproses, dan selesai dari total
+// Batang kemajuan bertumpuk: porsi diterima, ditolak, diproses, dan menunggu dari total
 function BatangKemajuan({ data }) {
   // Tidak ada permohonan: tampilkan batang abu-abu kosong
   if (!data.total) return <div className="h-2 rounded-full bg-gray-100" />
-  const bagian = ['selesai', 'diproses', 'menunggu']
+  const bagian = ['diterima', 'ditolak', 'diproses', 'menunggu']
   return (
     <div className="flex h-2 overflow-hidden rounded-full bg-gray-100">
       {bagian.map((k) => data[k] > 0 && (
@@ -102,17 +112,17 @@ function BatangKemajuan({ data }) {
 
 // Kartu satu jenis layanan (meniru kotak di dasbor contoh, dengan gaya SAPA DINSOS)
 function KartuLayanan({ data }) {
-  // Persentase permohonan yang sudah selesai
-  const persen = data.total ? Math.round((data.selesai / data.total) * 100) : 0
+  // Persentase permohonan yang diterima (berkas lengkap)
+  const persen = data.total ? Math.round((data.diterima / data.total) * 100) : 0
   return (
     <div className="group flex flex-col gap-3 rounded-2xl border border-dinsos-50 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-dinsos-200 hover:shadow-lg hover:shadow-dinsos-100">
-      {/* Baris atas: tag layanan + persen selesai */}
+      {/* Baris atas: tag layanan + persen diterima */}
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full bg-dinsos-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-dinsos-700">
           #{data.kode}
         </span>
         {data.total > 0 && (
-          <span className="text-xs font-semibold text-emerald-600">{persen}% selesai</span>
+          <span className="text-xs font-semibold text-emerald-600">{persen}% diterima</span>
         )}
       </div>
 
@@ -127,7 +137,8 @@ function KartuLayanan({ data }) {
       <div className="flex flex-wrap gap-1.5">
         <ChipStatus jenis="menunggu" nilai={data.menunggu} />
         <ChipStatus jenis="diproses" nilai={data.diproses} />
-        <ChipStatus jenis="selesai" nilai={data.selesai} />
+        <ChipStatus jenis="diterima" nilai={data.diterima} />
+        {data.ditolak > 0 && <ChipStatus jenis="ditolak" nilai={data.ditolak} />}
         {data.dibatalkan > 0 && <ChipStatus jenis="dibatalkan" nilai={data.dibatalkan} />}
       </div>
     </div>
@@ -198,7 +209,7 @@ export default function RekapLayanan() {
     if (!rentang.dari || !rentang.sampai) return
     try {
       const res = await api.get(`/rekap-layanan/${rentang.dari}/${rentang.sampai}`)
-      setRekap(res.data)
+      setRekap(lengkapiHasil(res.data))
       setDiperbarui(new Date())
       setGalat('')
     } catch (err) {
@@ -225,8 +236,8 @@ export default function RekapLayanan() {
       : `${tanggalPanjang(rekap.dari)} – ${tanggalPanjang(rekap.sampai)}`
     : 'Memuat...'
 
-  // Persentase selesai secara keseluruhan
-  const persenSelesai = rekap?.total.total ? Math.round((rekap.total.selesai / rekap.total.total) * 100) : 0
+  // Persentase diterima secara keseluruhan
+  const persenSelesai = rekap?.total.total ? Math.round((rekap.total.diterima / rekap.total.total) * 100) : 0
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
@@ -256,7 +267,7 @@ export default function RekapLayanan() {
           <div className="rounded-2xl bg-white/15 px-5 py-4 backdrop-blur md:text-right">
             <div className="text-xs font-semibold uppercase tracking-wider text-white/80">Total permohonan</div>
             <div className="text-5xl font-black leading-tight">{rekap ? rekap.total.total : '–'}</div>
-            <div className="text-xs text-white/80">{persenSelesai}% sudah selesai</div>
+            <div className="text-xs text-white/80">{persenSelesai}% diterima</div>
           </div>
         </div>
       </div>
@@ -332,10 +343,11 @@ export default function RekapLayanan() {
       ) : rekap && (
         <>
           {/* ===== Ringkasan per status ===== */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <KartuRingkasan jenis="menunggu" nilai={rekap.total.menunggu} />
             <KartuRingkasan jenis="diproses" nilai={rekap.total.diproses} />
-            <KartuRingkasan jenis="selesai" nilai={rekap.total.selesai} />
+            <KartuRingkasan jenis="diterima" nilai={rekap.total.diterima} />
+            <KartuRingkasan jenis="ditolak" nilai={rekap.total.ditolak} />
             <KartuRingkasan jenis="dibatalkan" nilai={rekap.total.dibatalkan} />
           </div>
 

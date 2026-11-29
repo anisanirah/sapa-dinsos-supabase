@@ -280,6 +280,20 @@ function RiwayatAntrean() {
                     </span>
                   </div>
                   {/* Alasan pembatalan (misal: "Tidak hadir saat dipanggil") */}
+                  {/* Usulan DITOLAK: syarat yang kurang + catatan petugas, agar pengunjung tahu harus membawa apa */}
+                  {item.status === 'selesai' && item.hasil === 'ditolak' && (
+                    <div className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <AlertCircle size={16} className="flex-shrink-0" /> Usulan ditolak: syarat belum lengkap
+                      </p>
+                      {item.syarat_kurang?.length > 0 && (
+                        <ul className="mt-1 ml-6 list-disc">
+                          {item.syarat_kurang.map((s) => <li key={s}>{s}</li>)}
+                        </ul>
+                      )}
+                      {item.catatan_hasil && <p className="mt-1 ml-6">Catatan petugas: {item.catatan_hasil}</p>}
+                    </div>
+                  )}
                   {item.status === 'dibatalkan' && item.alasan_batal && (
                     <p className="flex items-start gap-1.5 mt-1.5 text-red-600">
                       <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
@@ -290,10 +304,17 @@ function RiwayatAntrean() {
 
                 {/* Status + tombol Detail (berdampingan) */}
                 <div className="flex items-center gap-4 md:ml-auto">
-                  <span className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold whitespace-nowrap ${WARNA_STATUS[item.status] || 'bg-slate-100 text-slate-700'}`}>
-                    {getStatusIcon(item.status)}
-                    {getStatusLabel(item.status)}
-                  </span>
+                  {/* Selesai + ditolak -> merah "Ditolak"; selain itu label status biasa */}
+                  {item.status === 'selesai' && item.hasil === 'ditolak' ? (
+                    <span className="inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold whitespace-nowrap bg-red-100 text-red-700">
+                      <AlertCircle size={16} /> Ditolak
+                    </span>
+                  ) : (
+                    <span className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-semibold whitespace-nowrap ${WARNA_STATUS[item.status] || 'bg-slate-100 text-slate-700'}`}>
+                      {getStatusIcon(item.status)}
+                      {item.status === 'selesai' && item.hasil === 'diterima' ? 'Diterima' : getStatusLabel(item.status)}
+                    </span>
+                  )}
                   <button
                     onClick={() => navigate('/antrean')}
                     title="Lihat detail"

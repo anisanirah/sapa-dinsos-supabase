@@ -336,7 +336,7 @@ export default function DashboardPendaftaran() {
                     <td className="px-4 py-3"><BadgeJenis jenis={a.jenis_pendaftaran} /></td>
                     <td className="px-4 py-3">{formatJam(a.created_at)}</td>
                     <td className="px-4 py-3">
-                      <BadgeStatus status={a.status} />
+                      <BadgeStatus status={a.status} hasil={a.hasil} />
                       {a.status === 'dibatalkan' && a.alasan_batal && (
                         <div className="text-xs text-gray-500 mt-1">{a.alasan_batal}</div>
                       )}
