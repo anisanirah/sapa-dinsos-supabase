@@ -90,7 +90,8 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lokasi.pathname])
 
-  const isActive = (path) => lokasi.pathname === path
+  // Halaman Usulan Ditolak adalah bagian dari Rekap Layanan, jadi menu Rekap tetap menyala
+  const isActive = (path) => lokasi.pathname === path || (path === '/rekap-layanan' && lokasi.pathname === '/usulan-ditolak')
 
   // 15. Daftar menu sidebar dengan role yang diizinkan
   // Setiap menu memiliki path, label, ikon, dan array roles

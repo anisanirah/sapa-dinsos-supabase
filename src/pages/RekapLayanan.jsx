@@ -18,9 +18,11 @@
 
 // useState = simpan data; useCallback = simpan fungsi; useMemo = hitung ulang hanya bila perlu
 import { useState, useCallback, useMemo, useEffect } from 'react'
+// Pindah halaman (kartu Ditolak membuka halaman Usulan Ditolak)
+import { useNavigate } from 'react-router-dom'
 // Ikon-ikon dari lucide-react
 import {
-  Clock3, RefreshCw, CheckCircle2, XCircle, BarChart3, FileDown, Loader2, Layers, Sparkles, FileX2,
+  Clock3, RefreshCw, CheckCircle2, XCircle, BarChart3, FileDown, Loader2, Layers, Sparkles, FileX2, ChevronRight,
 } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
@@ -66,10 +68,14 @@ function tanggalPanjang(iso) {
   return new Date(th, bl - 1, tg).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-// Melengkapi angka diterima/ditolak jika database belum memakai 09_hasil_layanan.sql
-// (antrean selesai dianggap diterima, ditolak = 0)
+// Menyiapkan data rekap BERSIH: usulan ditolak tidak ikut dihitung di halaman ini
+// (daftarnya dilihat di halaman Usulan Ditolak). Jika database belum memakai
+// 09_hasil_layanan.sql, antrean selesai dianggap diterima dan ditolak = 0.
 function lengkapiHasil(data) {
-  const isi = (x) => ({ ...x, diterima: x.diterima ?? x.selesai ?? 0, ditolak: x.ditolak ?? 0 })
+  const isi = (x) => {
+    const ditolak = x.ditolak ?? 0
+    return { ...x, diterima: x.diterima ?? x.selesai ?? 0, ditolak, total: Math.max(0, (x.total ?? 0) - ditolak) }
+  }
   return { ...data, total: isi(data.total), layanan: data.layanan.map(isi) }
 }
 
@@ -96,11 +102,11 @@ function ChipStatus({ jenis, nilai }) {
   )
 }
 
-// Batang kemajuan bertumpuk: porsi diterima, ditolak, diproses, dan menunggu dari total
+// Batang kemajuan bertumpuk: porsi diterima, sedang dilayani, dan menunggu dari total (tanpa ditolak)
 function BatangKemajuan({ data }) {
   // Tidak ada permohonan: tampilkan batang abu-abu kosong
   if (!data.total) return <div className="h-2 rounded-full bg-gray-100" />
-  const bagian = ['diterima', 'ditolak', 'diproses', 'menunggu']
+  const bagian = ['diterima', 'diproses', 'menunggu']
   return (
     <div className="flex h-2 overflow-hidden rounded-full bg-gray-100">
       {bagian.map((k) => data[k] > 0 && (
@@ -138,7 +144,6 @@ function KartuLayanan({ data }) {
         <ChipStatus jenis="menunggu" nilai={data.menunggu} />
         <ChipStatus jenis="diproses" nilai={data.diproses} />
         <ChipStatus jenis="diterima" nilai={data.diterima} />
-        {data.ditolak > 0 && <ChipStatus jenis="ditolak" nilai={data.ditolak} />}
         {data.dibatalkan > 0 && <ChipStatus jenis="dibatalkan" nilai={data.dibatalkan} />}
       </div>
     </div>
@@ -146,25 +151,37 @@ function KartuLayanan({ data }) {
 }
 
 // Kartu ringkasan berikon di bagian atas halaman
-function KartuRingkasan({ jenis, nilai }) {
+// onKlik (opsional): kartu bisa diklik, misalnya kartu Ditolak membuka daftar alasannya
+function KartuRingkasan({ jenis, nilai, onKlik }) {
   const w = WARNA[jenis]
   const Ikon = w.ikon
+  // Kartu yang bisa diklik dibuat sebagai tombol
+  const Wadah = onKlik ? 'button' : 'div'
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-dinsos-50 bg-white p-4 shadow-sm">
+    <Wadah
+      type={onKlik ? 'button' : undefined}
+      onClick={onKlik}
+      className={`flex items-center gap-3 rounded-2xl border border-dinsos-50 bg-white p-4 text-left shadow-sm ${
+        onKlik ? 'transition hover:-translate-y-0.5 hover:border-red-200 hover:shadow-md' : ''
+      }`}
+    >
       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${w.latar} ${w.teks}`}>
         <Ikon size={22} strokeWidth={2.2} />
       </div>
-      <div>
+      <div className="min-w-0 flex-1">
         <div className="text-xs font-medium text-gray-500">{jenis === 'dibatalkan' ? 'Batal / tidak hadir' : w.label}</div>
         <div className="text-2xl font-extrabold text-gray-900">{nilai}</div>
+        {onKlik && <div className="text-[11px] font-semibold text-red-600">Lihat alasan</div>}
       </div>
-    </div>
+      {onKlik && <ChevronRight size={18} className="shrink-0 text-red-400" />}
+    </Wadah>
   )
 }
 
 // Komponen utama halaman Rekap Layanan
 export default function RekapLayanan() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const hariIni = hariIniWIB()
   const bulanIni = hariIni.slice(0, 7)
 
@@ -347,7 +364,12 @@ export default function RekapLayanan() {
             <KartuRingkasan jenis="menunggu" nilai={rekap.total.menunggu} />
             <KartuRingkasan jenis="diproses" nilai={rekap.total.diproses} />
             <KartuRingkasan jenis="diterima" nilai={rekap.total.diterima} />
-            <KartuRingkasan jenis="ditolak" nilai={rekap.total.ditolak} />
+            {/* Kartu Ditolak: klik untuk melihat daftar usulan ditolak beserta alasannya */}
+            <KartuRingkasan
+              jenis="ditolak"
+              nilai={rekap.total.ditolak}
+              onKlik={() => navigate(`/usulan-ditolak?dari=${rekap.dari}&sampai=${rekap.sampai}`)}
+            />
             <KartuRingkasan jenis="dibatalkan" nilai={rekap.total.dibatalkan} />
           </div>
 
@@ -372,7 +394,7 @@ export default function RekapLayanan() {
           {/* Keterangan warna */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
             <span className="font-semibold">Keterangan:</span>
-            {Object.keys(WARNA).map((k) => {
+            {Object.keys(WARNA).filter((k) => k !== 'ditolak').map((k) => {
               const Ikon = WARNA[k].ikon
               return (
                 <span key={k} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${WARNA[k].latar} ${WARNA[k].teks}`}>

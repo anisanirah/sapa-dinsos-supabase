@@ -43,6 +43,8 @@ import ScanQR from './pages/ScanQR'
 // Halaman layar antrean (TV ruang tunggu)
 import LayarAntrean from './pages/LayarAntrean'
 import RekapLayanan from './pages/RekapLayanan'
+// Halaman daftar usulan ditolak (dibuka dari kartu Ditolak di Rekap Layanan)
+import UsulanDitolak from './pages/UsulanDitolak'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
@@ -126,6 +128,7 @@ function AppRoutes() {
       <Route path="/scan-qr" element={<Halaman roles={['petugas_pendaftaran']}><ScanQR /></Halaman>} />
       {/* Rekap layanan untuk kedua jenis petugas */}
       <Route path="/rekap-layanan" element={<Halaman roles={ROLE_PETUGAS}><RekapLayanan /></Halaman>} />
+      <Route path="/usulan-ditolak" element={<Halaman roles={ROLE_PETUGAS}><UsulanDitolak /></Halaman>} />
 
       {/* --- SEMUA ROLE YANG SUDAH LOGIN --- */}
       {/* Informasi Pelayanan: hanya pengunjung & petugas pendaftaran (petugas pelayanan tidak memerlukannya) */}

@@ -189,13 +189,15 @@ body {
    Memakai "halaman bernama" agar ukuran kertasnya berbeda dari tiket A4 */
 @page struk {
   size: 58mm 100mm;
-  margin: 2mm;
+  margin: 0; /* margin 0 = Chrome tidak menambahkan tanggal/alamat web di pinggir struk */
 }
 @media print {
   .area-struk {
     page: struk;
     display: block !important;
-    width: 54mm;
+    box-sizing: border-box;
+    width: 58mm;
+    padding: 3mm 2mm; /* jarak tepi diganti padding karena margin halaman 0 */
     font-family: Arial, Helvetica, sans-serif;
     color: #000;
     text-align: center;

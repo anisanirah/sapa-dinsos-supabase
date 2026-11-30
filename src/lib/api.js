@@ -345,6 +345,8 @@ const RUTE = [
   ['GET',  /^\/dashboard\/stats$/,              () => rpc('statistik_dashboard')],
   // Rekap jumlah permohonan per jenis layanan: /rekap-layanan/2026-11-01/2026-11-30
   ['GET',  /^\/rekap-layanan\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('rekap_layanan', { p_dari: m[1], p_sampai: m[2] })],
+  // Daftar usulan ditolak (syarat belum lengkap) beserta alasannya: /usulan-ditolak/2026-11-01/2026-11-30
+  ['GET',  /^\/usulan-ditolak\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('daftar_ditolak', { p_dari: m[1], p_sampai: m[2] })],
   ['GET',  /^\/antreans\/(\d+)$/,               (m) => rpc('detail_antrean', { p_id: Number(m[1]) })],
 ]
 
