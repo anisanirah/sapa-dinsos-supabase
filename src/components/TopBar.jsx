@@ -170,6 +170,8 @@ function TopBar({ onToggleMenu }) {
               />
               <div className="dropdown-identitas">
                 <p className="dropdown-name">{displayName}</p>
+                {/* NIP pegawai (jika ada) */}
+                {user?.profile?.nip && <p className="dropdown-nip">NIP. {user.profile.nip}</p>}
                 <span className="dropdown-role">
                   {userRole === 'petugas_pendaftaran' ? 'Petugas Pendaftaran' :
                    userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan' : 'Pengunjung'}

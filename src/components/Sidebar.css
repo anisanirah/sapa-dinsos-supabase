@@ -108,8 +108,8 @@ Dengan logout yang selalu terlihat
 
 /* Nama user */
 .user-name {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;  /* tidak terlalu tebal */
   color: #0f1e33;
 }
 

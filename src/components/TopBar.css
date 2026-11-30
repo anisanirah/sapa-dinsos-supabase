@@ -202,8 +202,8 @@ DESKRIPSI: Styling untuk TopBar biru yang muncul di semua halaman.
 
 /* Nama pengguna */
 .dropdown-header .dropdown-name {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 600;  /* tidak terlalu tebal agar nama + gelar enak dibaca */
   line-height: 1.25;
   color: #0f1e33;
   margin: 0 0 6px 0;
@@ -329,4 +329,12 @@ DESKRIPSI: Styling untuk TopBar biru yang muncul di semua halaman.
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+/* NIP kecil di bawah nama (hanya akun pegawai yang login dengan NIP) */
+.dropdown-header .dropdown-nip {
+  font-size: 12px;
+  color: #475569;
+  margin: -2px 0 6px 0;
+  letter-spacing: 0.02em;
 }
