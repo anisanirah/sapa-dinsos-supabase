@@ -34,6 +34,8 @@ import {
   // Komponen kecil bersama untuk dashboard petugas
   BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, TiketCetak, usePolling,
 } from './komponen'
+// Tiket ukuran struk (printer thermal 58 mm)
+import TiketStruk from '../../components/TiketStruk'
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 
@@ -65,6 +67,15 @@ export default function DashboardPendaftaran() {
 
   // Tiket yang baru dibuat / dipilih untuk dicetak (modal)
   const [tiket, setTiket] = useState(null)
+  // Ukuran tiket yang dicetak: 'struk' (printer thermal 58 mm) atau 'a4' (printer biasa).
+  // Pilihan disimpan di browser agar tidak perlu memilih ulang setiap hari.
+  const [ukuranCetak, setUkuranCetak] = useState(() => {
+    try { return localStorage.getItem('sapa_ukuran_cetak') || 'a4' } catch { return 'a4' }
+  })
+  const gantiUkuranCetak = (u) => {
+    setUkuranCetak(u)
+    try { localStorage.setItem('sapa_ukuran_cetak', u) } catch { /* abaikan */ }
+  }
   const [memverifikasi, setMemverifikasi] = useState(false)
 
   // Filter tabel
@@ -124,17 +135,24 @@ export default function DashboardPendaftaran() {
     }
   }
 
-  // Cetak tiket (yang tampil saat print hanya <TiketCetak/>)
+  // Cetak tiket (yang tampil saat print hanya <TiketCetak/> atau <TiketStruk/>)
   const cetak = () => window.print()
 
   // Pengunjung langsung sudah ada di tempat -> verifikasi dengan barcode tiketnya
   // Pengunjung langsung sudah di tempat: verifikasi pakai barcode tiketnya (POST /api/antreans/verify-qr)
-  const verifikasiSekarang = async () => {
+  // denganCetak = true -> setelah terverifikasi, tiket langsung dicetak (satu klik untuk petugas)
+  const verifikasiSekarang = async (denganCetak = false) => {
     if (!tiket?.kode_barcode) return
     setMemverifikasi(true)
     try {
       const res = await api.post('/antreans/verify-qr', { qr_data: tiket.kode_barcode })
       toast.success(`${res.data.antrean.nomor_antrean} terverifikasi dan masuk ke daftar petugas pelayanan.`)
+      if (denganCetak) {
+        // Perbarui tiket (status terverifikasi), tunggu tampilan siap, lalu cetak
+        setTiket({ ...tiket, ...res.data.antrean, layanan: res.data.antrean.layanan || tiket.layanan })
+        await new Promise((r) => setTimeout(r, 150))
+        window.print()
+      }
       setTiket(null)
       fetchData()
     } catch (err) {
@@ -343,8 +361,8 @@ export default function DashboardPendaftaran() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        {/* Tiket pendaftar langsung bisa dicetak ulang / diverifikasi dari sini */}
-                        {a.jenis_pendaftaran === 'langsung' && a.kode_barcode && a.status === 'menunggu' && (
+                        {/* Tiket pendaftar langsung bisa dicetak ulang (dan diverifikasi jika belum) dari sini */}
+                        {a.jenis_pendaftaran === 'langsung' && a.kode_barcode && ['menunggu', 'terverifikasi'].includes(a.status) && (
                           <button onClick={() => setTiket(a)} className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#1976d2] hover:bg-blue-100 font-medium inline-flex items-center gap-1">
                             <Printer size={14} /> Tiket
                           </button>
@@ -380,23 +398,55 @@ export default function DashboardPendaftaran() {
               </div>
               <p className="font-mono text-xs text-gray-400 break-all">{tiket.kode_barcode}</p>
             </div>
-            <div className="grid grid-cols-2 gap-2 mt-5">
-              <button onClick={cetak} className="py-2.5 rounded-lg border-2 border-[#1976d2] text-[#1976d2] font-semibold inline-flex items-center justify-center gap-2">
-                <Printer size={16} /> Cetak Tiket
-              </button>
-              <button onClick={verifikasiSekarang} disabled={memverifikasi} className="py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">
-                {memverifikasi ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />} Verifikasi
-              </button>
+            {/* Pilihan ukuran cetak: struk (printer thermal 58 mm) atau A4 (printer biasa) */}
+            <div className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+              {[['struk', 'Struk 58 mm'], ['a4', 'Kertas A4']].map(([nilai, label]) => (
+                <button
+                  key={nilai}
+                  type="button"
+                  onClick={() => gantiUkuranCetak(nilai)}
+                  className={`flex-1 rounded-lg py-1.5 transition ${ukuranCetak === nilai ? 'bg-white text-[#1565c0] shadow' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <p className="text-xs text-gray-500 mt-3 text-center">
-              Pengunjung sudah di tempat? Klik <strong>Verifikasi Sekarang</strong> agar antrean langsung masuk ke petugas pelayanan.
-            </p>
+
+            {tiket.status === 'menunggu' ? (
+              <>
+                {/* Tombol utama: verifikasi + cetak sekaligus (pengunjung sudah di tempat) */}
+                <button
+                  onClick={() => verifikasiSekarang(true)}
+                  disabled={memverifikasi}
+                  className="mt-3 w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold inline-flex items-center justify-center gap-2 shadow-md shadow-green-200 disabled:opacity-50"
+                >
+                  {memverifikasi ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />} Verifikasi &amp; Cetak Tiket
+                </button>
+                {/* Pilihan lain bila diperlukan */}
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <button onClick={cetak} className="py-2 rounded-lg border-2 border-slate-200 text-slate-600 text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50">
+                    <Printer size={15} /> Cetak saja
+                  </button>
+                  <button onClick={() => verifikasiSekarang(false)} disabled={memverifikasi} className="py-2 rounded-lg border-2 border-slate-200 text-slate-600 text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 disabled:opacity-50">
+                    <ShieldCheck size={15} /> Verifikasi saja
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mt-3 text-center">
+                  Pengunjung sudah di tempat? Klik <strong>Verifikasi &amp; Cetak Tiket</strong>: antrean langsung masuk ke petugas pelayanan dan tiket tercetak.
+                </p>
+              </>
+            ) : (
+              // Sudah terverifikasi: cukup cetak ulang tiket
+              <button onClick={cetak} className="mt-3 w-full py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold inline-flex items-center justify-center gap-2">
+                <Printer size={18} /> Cetak Ulang Tiket
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Isi yang dicetak printer (tersembunyi di layar) */}
-      <TiketCetak antrean={tiket} />
+      {/* Isi yang dicetak printer (tersembunyi di layar), sesuai ukuran yang dipilih */}
+      {ukuranCetak === 'struk' ? <TiketStruk antrean={tiket} /> : <TiketCetak antrean={tiket} />}
     </div>
   )
 }

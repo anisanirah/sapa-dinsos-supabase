@@ -179,9 +179,39 @@ body {
    Saat mencetak / simpan PDF, HANYA elemen .area-cetak yang tampil.
    ======================================== */
 
-/* Di layar: tiket cetak disembunyikan */
-.area-cetak {
+/* Di layar: tiket cetak (A4) dan struk (58 mm) disembunyikan */
+.area-cetak,
+.area-struk {
   display: none;
+}
+
+/* ===== STRUK 58 mm (printer thermal) =====
+   Memakai "halaman bernama" agar ukuran kertasnya berbeda dari tiket A4 */
+@page struk {
+  size: 58mm 100mm;
+  margin: 2mm;
+}
+@media print {
+  .area-struk {
+    page: struk;
+    display: block !important;
+    width: 54mm;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+    text-align: center;
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+  .struk-instansi { font-size: 12pt; font-weight: 800; letter-spacing: 1pt; }
+  .struk-kab { font-size: 8pt; font-weight: 700; }
+  .struk-garis { border-top: 1pt dashed #000; margin: 2mm 0; }
+  .struk-label { font-size: 8pt; font-weight: 700; letter-spacing: 1.5pt; }
+  /* Nomor antrean sebesar mungkin agar mudah dibaca lansia */
+  .struk-nomor { font-size: 38pt; font-weight: 900; line-height: 1.05; }
+  .struk-layanan { font-size: 9pt; font-weight: 700; }
+  .struk-baris { font-size: 8.5pt; }
+  .struk-petunjuk { font-size: 8pt; }
+  .struk-kaki { font-size: 7pt; margin-top: 2mm; }
 }
 
 @media print {
