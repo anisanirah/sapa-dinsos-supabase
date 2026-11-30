@@ -11,7 +11,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 // Klien Supabase
 import { supabase } from '../lib/supabase'
 // Penerjemah ke Supabase + pembentuk error bergaya Laravel
-import api, { buatGalat, galatDariAuth, galatDariRpc, apakahGalatJaringan, kataSandiValid } from '../lib/api'
+import api, { buatGalat, galatDariAuth, galatDariRpc, apakahGalatJaringan, kataSandiValid, PENGINGAT_SPAM } from '../lib/api'
 // Notifikasi (toast)
 import { useToast } from '../components/ToastProvider'
 
@@ -120,17 +120,21 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // Login dengan email ATAU nomor HP. Supabase memeriksa akun dan password.
+  // Login dengan email, nomor HP, ATAU NIP (petugas pelayanan). Supabase memeriksa akun dan password.
   const login = async (identitas, password) => {
     const teks = String(identitas || '').trim()
     let email = teks
 
-    // 1. Login dengan NOMOR HP: cari email pemiliknya (hanya jika kata sandi benar)
+    // 1. Login dengan NIP (18 angka) atau NOMOR HP: cari email pemiliknya (hanya jika kata sandi benar)
     if (!teks.includes('@')) {
+      // NIP boleh diketik dengan spasi/titik, misal "19931204 202421 2 015"
+      const nip = /^[0-9\s.-]+$/.test(teks) ? teks.replace(/[^0-9]/g, '') : ''
       const nomor = normalisasiNomor(teks)
       let hasil
       try {
-        hasil = await supabase.rpc('email_untuk_login', { p_hp: nomor, p_password: password })
+        hasil = nip.length === 18
+          ? await supabase.rpc('email_untuk_login_nip', { p_nip: nip, p_password: password })
+          : await supabase.rpc('email_untuk_login', { p_hp: nomor, p_password: password })
       } catch (e) {
         throw apakahGalatJaringan(e) ? galatDariAuth(e) : e
       }
@@ -147,7 +151,7 @@ export function AuthProvider({ children }) {
       // Email belum diverifikasi: beri tahu & sertakan email agar bisa kirim ulang
       if (kode === 'email_not_confirmed' || String(error.message).includes('not confirmed')) {
         throw buatGalat(403,
-          'Email Anda belum diverifikasi. Buka email dari SAPA DINSOS lalu klik tautan verifikasi, atau kirim ulang email di bawah.',
+          `Email Anda belum diverifikasi. Buka email dari SAPA DINSOS lalu klik tautan verifikasi, atau kirim ulang email di bawah. ${PENGINGAT_SPAM}`,
           'email_belum_terverifikasi', null, { email })
       }
       // Email / password salah (pesan sama untuk keduanya agar tidak bisa ditebak)
@@ -254,7 +258,7 @@ export function AuthProvider({ children }) {
 
     // Normal: pengguna harus membuka email verifikasi dulu, lalu login
     return {
-      message: `Registrasi berhasil. Email verifikasi telah dikirim ke ${email}. Buka email tersebut, klik tautan verifikasi, lalu masuk.`,
+      message: `Registrasi berhasil. Email verifikasi telah dikirim ke ${email}. Buka email tersebut, klik tautan verifikasi, lalu masuk. ${PENGINGAT_SPAM}`,
       email_terkirim: true,
       perlu_verifikasi: true,
     }

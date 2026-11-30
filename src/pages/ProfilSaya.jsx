@@ -211,6 +211,12 @@ export default function ProfilSaya() {
 
           <h2 className="mt-4 text-xl font-bold text-[#0f1e33]">{formData.nama || 'Pengguna'}</h2>
           <span className="mt-1 inline-block rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-[#1565c0]">{namaPeran}</span>
+          {/* NIP pegawai (hanya untuk akun yang login dengan NIP; tidak bisa diubah sendiri) */}
+          {user?.profile?.nip && (
+            <p className="mt-2 text-sm text-slate-600">
+              NIP. <span className="font-semibold tracking-wide">{user.profile.nip}</span>
+            </p>
+          )}
 
           {/* Tombol unggah & hapus foto */}
           <div className="mt-5 flex flex-col sm:flex-row lg:flex-col gap-2">
@@ -300,7 +306,8 @@ export default function ProfilSaya() {
               <input
                 type="email"
                 name="email"
-                value={formData.email}
+                // Akun pegawai NIP memakai email sistem (bukan email asli), jadi tampilkan keterangan saja
+                value={formData.email.endsWith('@pegawai.dinsos.test') ? 'Tidak ada (login dengan NIP)' : formData.email}
                 onChange={handleChange}
                 disabled
                 title="Email tidak dapat diubah"
@@ -309,7 +316,9 @@ export default function ProfilSaya() {
                 } ${errors.email ? 'border-red-500' : ''}`}
               />
             </div>
-            <p className="mt-1 text-xs text-gray-500">Email tidak dapat diubah.</p>
+            <p className="mt-1 text-xs text-gray-500">
+              {formData.email.endsWith('@pegawai.dinsos.test') ? 'Akun pegawai masuk dengan NIP dan kata sandi.' : 'Email tidak dapat diubah.'}
+            </p>
           </div>
 
           {/* Nomor Telepon */}

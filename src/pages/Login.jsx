@@ -55,14 +55,21 @@ function normalisasiNomor(nilai) {
   return bersih
 }
 
-// Memeriksa kolom email/nomor HP. Mengembalikan pesan error, atau '' jika valid.
+// NIP pegawai = 18 angka (boleh diketik dengan spasi, misal "19931204 202421 2 015")
+function apakahNip(nilai) {
+  return /^[0-9\s.-]+$/.test(nilai) && nilai.replace(/[^0-9]/g, '').length === 18
+}
+
+// Memeriksa kolom email/nomor HP/NIP. Mengembalikan pesan error, atau '' jika valid.
 function periksaIdentitas(nilai) {
   const teks = nilai.trim()
-  if (!teks) return 'Email atau nomor HP wajib diisi.'
+  if (!teks) return 'Email, nomor HP, atau NIP wajib diisi.'
   if (teks.includes('@')) {
     return POLA_EMAIL.test(teks) ? '' : 'Format email tidak valid.'
   }
-  return /^08[1-9][0-9]{7,10}$/.test(normalisasiNomor(teks)) ? '' : 'Format nomor HP tidak valid.'
+  // 18 angka = NIP petugas pelayanan
+  if (apakahNip(teks)) return ''
+  return /^08[1-9][0-9]{7,10}$/.test(normalisasiNomor(teks)) ? '' : 'Format nomor HP atau NIP tidak valid.'
 }
 
 // Memeriksa kolom password. Di halaman login hanya diperiksa wajib diisi.
@@ -317,7 +324,7 @@ export default function Login() {
               {/* Kolom email / nomor HP */}
               <div>
                 <label htmlFor="login-identitas" className="mb-2 block text-sm font-semibold text-slate-700">
-                  Email atau Nomor HP
+                  Email, Nomor HP, atau NIP
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -329,7 +336,7 @@ export default function Login() {
                     value={identitas}
                     onChange={ubahIdentitas}
                     disabled={loading}
-                    placeholder="nama@email.com atau 08xxxxxxxxxx"
+                    placeholder="nama@email.com, 08xxxxxxxxxx, atau NIP"
                     aria-invalid={Boolean(errors.identitas)}
                     aria-describedby={errors.identitas ? 'login-identitas-error' : undefined}
                     className={`${gayaKolom(errors.identitas)} pl-12 pr-4`}
