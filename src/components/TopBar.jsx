@@ -117,7 +117,7 @@ function TopBar({ onToggleMenu }) {
 
   // 19. Return JSX: Struktur tampilan TopBar
   return (
-    <div className="topbar-global">
+    <div className="topbar-global grain">
       {/* BAGIAN KIRI: Logo dan nama instansi */}
       <div className="topbar-left">
         {/* Logo DINSOS */}

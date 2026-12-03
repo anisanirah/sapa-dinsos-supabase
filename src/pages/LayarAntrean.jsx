@@ -186,7 +186,7 @@ export default function LayarAntrean() {
   const sedangSorot = utama && sorot === kunciPanggilan(utama)
 
   return (
-    <div className="layar-antrean min-h-screen lg:h-screen w-full flex flex-col bg-[#eef4fc] text-[#0f1e33] overflow-hidden select-none">
+    <div className="grain-halus layar-antrean min-h-screen lg:h-screen w-full flex flex-col bg-[#eef4fc] text-[#0f1e33] overflow-hidden select-none">
       {/* Animasi kedip & teks berjalan (khusus halaman ini) */}
       <style>{`
         @keyframes layarKedip { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -197,7 +197,7 @@ export default function LayarAntrean() {
       `}</style>
 
       {/* ===== BAGIAN ATAS: logo, nama instansi, jam ===== */}
-      <header className="flex items-center gap-4 px-[3vw] py-[1.6vh] bg-gradient-to-r from-[#0b55b8] to-[#1976d2] text-white shadow-lg">
+      <header className="grain flex items-center gap-4 px-[3vw] py-[1.6vh] bg-gradient-to-r from-[#0b55b8] to-[#1976d2] text-white shadow-lg">
         <img src="/images/logo-dinsos.png" alt="Logo Dinas Sosial" className="h-[7vh] min-h-[40px] w-auto" />
         <div className="flex-1 min-w-0">
           <h1 className="font-extrabold leading-tight text-[clamp(18px,2.6vw,44px)]">{NAMA_APLIKASI}</h1>
@@ -230,7 +230,7 @@ export default function LayarAntrean() {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-[1.5vw] px-[2vw] py-[1.5vw] min-h-0">
         {/* --- Kartu besar: nomor yang sedang dipanggil --- */}
         <section
-          className={`relative rounded-[2vw] bg-gradient-to-br from-[#0d5bc4] to-[#2f86e6] text-white flex flex-col items-center justify-center text-center p-[3vw] shadow-xl overflow-hidden ${sedangSorot ? 'layar-kedip' : ''}`}
+          className={`grain relative rounded-[2vw] bg-gradient-to-br from-[#0d5bc4] to-[#2f86e6] text-white flex flex-col items-center justify-center text-center p-[3vw] shadow-xl overflow-hidden ${sedangSorot ? 'layar-kedip' : ''}`}
         >
           {/* Hiasan lingkaran samar */}
           <span className="absolute -right-[8vw] -bottom-[10vw] w-[30vw] h-[30vw] rounded-full bg-white/10" aria-hidden="true" />

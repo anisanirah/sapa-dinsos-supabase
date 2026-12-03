@@ -25,7 +25,7 @@ export default function KepalaHalaman({
 }) {
   return (
     // Kotak luar: gradasi biru muda, sudut membulat, bayangan halus
-    <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-[#eaf3ff] via-[#dcebfd] to-[#c9e0fb] shadow-sm mb-6">
+    <div className="grain-halus relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-[#eaf3ff] via-[#dcebfd] to-[#c9e0fb] shadow-sm mb-6">
       {/* Hiasan gelombang di sisi kanan (hanya gambar, tidak bisa diklik) */}
       <svg
         className="pointer-events-none absolute right-0 bottom-0 h-full w-2/3 max-w-[640px]"

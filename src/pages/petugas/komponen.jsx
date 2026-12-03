@@ -24,7 +24,7 @@ export function BannerSapaan({ nama, subjudul }) {
 
   return (
     // Banner biru bergradasi dengan hiasan gelombang di bagian bawah
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d5bc4] to-[#3d8fe6] text-white shadow-md">
+    <div className="grain relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d5bc4] to-[#3d8fe6] text-white shadow-md">
       <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 45 C 150 10, 300 60, 450 30 C 520 15, 570 25, 600 20 L 600 60 L 0 60 Z" fill="#ffffff" opacity="0.10" />
       </svg>
@@ -66,7 +66,7 @@ const WARNA_KARTU = {
 export function StatCard({ icon, label, value, sub, color }) {
   const w = WARNA_KARTU[color] || WARNA_KARTU.blue
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border p-4 shadow-sm ${w.kartu}`}>
+    <div className={`grain-halus flex items-center gap-3 rounded-2xl border p-4 shadow-sm ${w.kartu}`}>
       {/* Kotak ikon bulat berwarna */}
       <div className={`flex w-14 h-14 flex-shrink-0 items-center justify-center rounded-full ${w.ikon}`}>{icon}</div>
       <div className="min-w-0">

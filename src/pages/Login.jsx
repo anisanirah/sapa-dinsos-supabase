@@ -206,7 +206,7 @@ export default function Login() {
       <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-2">
 
         {/* ===== KOLOM KIRI: identitas dan informasi sistem (disembunyikan di layar kecil) ===== */}
-        <section className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-[#1565c0] via-[#1976d2] to-[#42a5f5] p-10 text-white lg:flex lg:flex-col lg:justify-between">
+        <section className="grain relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-[#1565c0] via-[#1976d2] to-[#42a5f5] p-10 text-white lg:flex lg:flex-col lg:justify-between">
           {/* Hiasan lingkaran sederhana */}
           <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-white/10"></div>
           <div className="pointer-events-none absolute -bottom-6 right-40 h-32 w-32 rounded-full bg-white/10"></div>

@@ -436,3 +436,41 @@ body {
   from { opacity: 0; transform: scale(0.9) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
+
+
+/* ========================================
+   GRAIN TEXTURE (tekstur bintik halus ala "film")
+   - .grain       : untuk bidang berwarna gelap/biru (banner, header, kartu TV)
+   - .grain-halus : untuk latar terang (latar layar TV)
+   Tekstur digambar dari SVG "feTurbulence" (tanpa file gambar tambahan).
+   Diletakkan DI BELAKANG isi (z-index:-1 + isolation) agar teks tetap tajam.
+   Aturan: grain hanya untuk hiasan; tabel, form, popup, tiket & PDF tetap polos.
+   ======================================== */
+.grain,
+.grain-halus {
+  position: relative;   /* Wadah untuk lapisan tekstur */
+  isolation: isolate;   /* Lapisan z-index:-1 tetap di atas latar wadah, di bawah isi */
+}
+.grain::before,
+.grain-halus::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;   /* Tidak menghalangi klik */
+  border-radius: inherit; /* Ikut sudut membulat wadahnya */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+/* Di bidang biru: bintik putih-gelap dicampur "overlay" agar terlihat seperti kertas/film */
+.grain::before {
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+}
+/* Di latar terang: bintik sangat tipis agar tidak terlihat kotor */
+.grain-halus::before {
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+}
+/* Header atas tetap "menempel" (sticky) walau diberi grain */
+.topbar-global.grain { position: sticky; }
