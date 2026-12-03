@@ -14,6 +14,10 @@ import { useToast } from '../components/ToastProvider'
 import { useDialog } from '../components/DialogProvider'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
+// Klien Supabase (membaca email baru yang menunggu konfirmasi)
+import { supabase } from '../lib/supabase'
+// Jendela Ganti Email
+import DialogGantiEmail from '../components/DialogGantiEmail'
 // Fungsi bantu pesan error backend
 import { pesanError } from '../lib/antrean'
 
@@ -37,6 +41,15 @@ export default function ProfilSaya() {
   const [loading, setLoading] = useState(false)
   // true = foto sedang diunggah / dihapus
   const [sedangFoto, setSedangFoto] = useState(false)
+  // true = jendela Ganti Email terbuka
+  const [bukaGantiEmail, setBukaGantiEmail] = useState(false)
+  // Email baru yang sudah diminta tetapi belum dikonfirmasi (null = tidak ada)
+  const [emailMenunggu, setEmailMenunggu] = useState(null)
+
+  // Saat halaman dibuka: cek apakah ada permintaan ganti email yang belum dikonfirmasi
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmailMenunggu(data?.user?.new_email || null)).catch(() => {})
+  }, [])
   // Penunjuk ke pemilih file yang tersembunyi
   const inputFotoRef = useRef(null)
   const toast = useToast()
@@ -341,15 +354,31 @@ export default function ProfilSaya() {
                 value={formData.email.endsWith('@pegawai.dinsos.test') ? 'Tidak ada (login dengan NIP)' : formData.email}
                 onChange={handleChange}
                 disabled
-                title="Email tidak dapat diubah"
+                title="Gunakan tombol Ganti Email untuk mengubah email"
                 className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:ring-2 focus:ring-[#1976d2] focus:border-[#1976d2] outline-none transition-all ${
                   isEditing ? 'bg-white border-gray-300' : 'bg-gray-50 border-gray-200'
                 } ${errors.email ? 'border-red-500' : ''}`}
               />
             </div>
-            <p className="mt-1 text-xs text-gray-500">
-              {formData.email.endsWith('@pegawai.dinsos.test') ? 'Akun pegawai masuk dengan NIP dan kata sandi.' : 'Email tidak dapat diubah.'}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-gray-500">
+                {formData.email.endsWith('@pegawai.dinsos.test') ? 'Akun pegawai masuk dengan NIP dan kata sandi.' : 'Email dipakai untuk login dan menerima pemberitahuan.'}
+              </p>
+              {/* Tombol Ganti Email (membuka jendela dengan konfirmasi kata sandi) */}
+              <button
+                type="button"
+                onClick={() => setBukaGantiEmail(true)}
+                className="text-sm font-semibold text-[#1976d2] hover:underline"
+              >
+                {formData.email.endsWith('@pegawai.dinsos.test') ? 'Tambahkan Email' : 'Ganti Email'}
+              </button>
+            </div>
+            {/* Permintaan ganti email yang belum dikonfirmasi */}
+            {emailMenunggu && (
+              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Menunggu konfirmasi email baru: <strong className="break-all">{emailMenunggu}</strong>. Buka email tersebut dan klik tautan konfirmasinya.
+              </p>
+            )}
           </div>
 
           {/* Nomor Telepon */}
@@ -418,6 +447,14 @@ export default function ProfilSaya() {
         </form>
         </div>
       </div>
+      {/* Jendela Ganti Email */}
+      {bukaGantiEmail && (
+        <DialogGantiEmail
+          emailSekarang={formData.email.endsWith('@pegawai.dinsos.test') ? '' : formData.email}
+          onTutup={() => setBukaGantiEmail(false)}
+          onTerkirim={(baru) => setEmailMenunggu(baru)}
+        />
+      )}
     </div>
   )
 }

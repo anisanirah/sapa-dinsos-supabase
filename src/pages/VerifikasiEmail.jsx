@@ -40,6 +40,12 @@ const ISI = {
     judul: 'Email Sudah Terverifikasi',
     deskripsi: 'Email Anda sudah diverifikasi sebelumnya. Anda bisa langsung mengambil antrean.',
   },
+  // Tautan dari email "Ganti Email" berhasil dikonfirmasi
+  emailDiganti: {
+    ikon: <CheckCircle2 className="w-8 h-8 text-green-600" />,
+    judul: 'Email Berhasil Diganti',
+    deskripsi: 'Email baru Anda sudah aktif. Mulai sekarang gunakan email baru ini untuk login dan menerima pemberitahuan.',
+  },
   kedaluwarsa: {
     ikon: <Clock className="w-8 h-8 text-amber-600" />,
     judul: 'Tautan Kedaluwarsa',
@@ -91,7 +97,8 @@ export default function VerifikasiEmail() {
         // Token hanya bisa dipakai sekali. Berhasil -> email terverifikasi & otomatis masuk.
         const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: jenis })
         if (!error) {
-          setStatus('sukses')
+          // Tautan ganti email -> tampilkan pesan khusus
+          setStatus(jenis === 'email_change' ? 'emailDiganti' : 'sukses')
           refreshUser().catch(() => {})
           return
         }
@@ -121,7 +128,7 @@ export default function VerifikasiEmail() {
   }
 
   // true jika verifikasi sukses / sudah pernah diverifikasi
-  const berhasil = status === 'sukses' || status === 'sudah'
+  const berhasil = status === 'sukses' || status === 'sudah' || status === 'emailDiganti'
   // Masih memproses: tampilkan kartu tanpa tombol
   if (status === 'memproses') {
     return <KartuPublik ikon={isi.ikon} judul={isi.judul} deskripsi={isi.deskripsi} />
@@ -138,8 +145,8 @@ export default function VerifikasiEmail() {
           </button>
         )}
         {user ? (
-          <Link to="/" className={berhasil ? kelasTombol : 'block text-center text-[#1976d2] font-semibold py-2'}>
-            {berhasil ? 'Ambil Antrean Sekarang' : 'Ke Dashboard'}
+          <Link to={status === 'emailDiganti' ? '/profil' : '/'} className={berhasil ? kelasTombol : 'block text-center text-[#1976d2] font-semibold py-2'}>
+            {status === 'emailDiganti' ? 'Lihat Profil Saya' : berhasil ? 'Ambil Antrean Sekarang' : 'Ke Dashboard'}
           </Link>
         ) : (
           <Link to="/login" className={kelasTombol}>

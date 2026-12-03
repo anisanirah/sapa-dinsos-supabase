@@ -168,6 +168,11 @@ export function galatDariAuth(error, cadangan = 'Terjadi kesalahan. Silakan coba
   if (kode === 'user_banned' || pesan.includes('banned')) {
     return buatGalat(403, 'Akun dinonaktifkan. Silakan hubungi administrator.', 'akun_nonaktif')
   }
+  // Email sudah dipakai akun lain (satu email hanya untuk satu akun)
+  if (kode === 'email_exists' || pesan.includes('already been registered')) {
+    const p = 'Email ini sudah dipakai akun lain. Gunakan email yang berbeda.'
+    return buatGalat(422, p, 'validasi', { email: [p] })
+  }
   // Format email ditolak
   if (kode === 'email_address_invalid' || kode === 'validation_failed') {
     return buatGalat(422, 'Format email tidak valid.', 'validasi', { email: ['Format email tidak valid.'] })
@@ -226,6 +231,37 @@ async function ubahKataSandi(body) {
   // Keluarkan semua perangkat LAIN demi keamanan; perangkat ini tetap login
   await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
   return { data: { message: 'Kata sandi berhasil diubah.' } }
+}
+
+// PUT /email -> ganti email (wajib isi kata sandi saat ini).
+// Supabase mengirim tautan konfirmasi ke EMAIL BARU; email baru baru aktif setelah tautan diklik.
+// Email yang sudah dipakai akun lain otomatis ditolak oleh Supabase.
+async function gantiEmail(body) {
+  const emailBaru = String(body?.email || '').trim().toLowerCase()
+  const password = String(body?.password || '')
+  // Validasi isian
+  if (!emailBaru) throw buatGalat(422, 'Email baru wajib diisi.', 'validasi', { email: ['Email baru wajib diisi.'] })
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailBaru)) throw buatGalat(422, 'Format email tidak valid.', 'validasi', { email: ['Format email tidak valid.'] })
+  if (emailBaru.endsWith('.test')) throw buatGalat(422, 'Gunakan alamat email asli yang bisa menerima pesan.', 'validasi', { email: ['Gunakan alamat email asli yang bisa menerima pesan.'] })
+  if (!password) throw buatGalat(422, 'Kata sandi wajib diisi.', 'validasi', { password: ['Kata sandi wajib diisi.'] })
+
+  // Email baru tidak boleh sama dengan email sekarang
+  const { data: sesi } = await supabase.auth.getUser()
+  if (sesi?.user?.email?.toLowerCase() === emailBaru) {
+    throw buatGalat(422, 'Email baru sama dengan email Anda saat ini.', 'validasi', { email: ['Email baru sama dengan email Anda saat ini.'] })
+  }
+
+  // Pastikan yang mengganti adalah pemilik akun: periksa kata sandi saat ini
+  const { data: benar } = await rpc('cek_password_lama', { p_password: password })
+  if (!benar) throw buatGalat(422, 'Kata sandi salah.', 'validasi', { password: ['Kata sandi salah.'] })
+
+  // Minta Supabase mengirim tautan konfirmasi ke email baru
+  const { error } = await supabase.auth.updateUser(
+    { email: emailBaru },
+    { emailRedirectTo: `${asal()}/verifikasi-email` }
+  )
+  if (error) throw galatDariAuth(error, 'Gagal mengganti email.')
+  return { data: { message: `Tautan konfirmasi telah dikirim ke ${emailBaru}. Buka email tersebut dan klik "Konfirmasi Email Baru". ${PENGINGAT_SPAM}`, email_baru: emailBaru } }
 }
 
 // POST /lupa-password -> kirim tautan atur ulang kata sandi ke email
@@ -303,6 +339,8 @@ const RUTE = [
   ['GET',  /^\/me$/,                            () => rpc('data_saya').then((r) => ({ data: { user: r.data, profile: r.data?.profile } }))],
   ['PUT',  /^\/profile$/,                       (_, b) => rpc('perbarui_profil', { p_nama: b?.nama ?? '', p_alamat: b?.alamat ?? '', p_no_telp: b?.no_telp ?? '' })],
   ['PUT',  /^\/password$/,                      (_, b) => ubahKataSandi(b)],
+  // Ganti email (tautan konfirmasi dikirim ke email baru)
+  ['PUT',  /^\/email$/,                         (_, b) => gantiEmail(b)],
   ['POST', /^\/lupa-password$/,                 (_, b) => lupaKataSandi(b)],
   ['POST', /^\/reset-password$/,                (_, b) => aturUlangKataSandi(b)],
   ['POST', /^\/email\/kirim-ulang$/,            () => kirimUlangUntukSaya()],
