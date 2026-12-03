@@ -45,6 +45,8 @@ import LayarAntrean from './pages/LayarAntrean'
 import RekapLayanan from './pages/RekapLayanan'
 // Halaman daftar usulan ditolak (dibuka dari kartu Ditolak di Rekap Layanan)
 import UsulanDitolak from './pages/UsulanDitolak'
+// Halaman riwayat perubahan data (audit log) untuk petugas
+import RiwayatPerubahan from './pages/RiwayatPerubahan'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
@@ -129,6 +131,7 @@ function AppRoutes() {
       {/* Rekap layanan untuk kedua jenis petugas */}
       <Route path="/rekap-layanan" element={<Halaman roles={ROLE_PETUGAS}><RekapLayanan /></Halaman>} />
       <Route path="/usulan-ditolak" element={<Halaman roles={ROLE_PETUGAS}><UsulanDitolak /></Halaman>} />
+      <Route path="/riwayat-perubahan" element={<Halaman roles={ROLE_PETUGAS}><RiwayatPerubahan /></Halaman>} />
 
       {/* --- SEMUA ROLE YANG SUDAH LOGIN --- */}
       {/* Informasi Pelayanan: hanya pengunjung & petugas pendaftaran (petugas pelayanan tidak memerlukannya) */}

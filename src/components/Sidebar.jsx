@@ -20,7 +20,8 @@ import {
   Settings,         // Ikon untuk Pengaturan Akun
   HelpCircle,       // Ikon untuk Panduan
   BarChart3,        // Ikon untuk Rekap Layanan
-  MonitorPlay       // Ikon untuk Layar Antrean (TV)
+  MonitorPlay,      // Ikon untuk Layar Antrean (TV)
+  History           // Ikon untuk Riwayat Perubahan
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -152,6 +153,12 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       label: 'Rekap Layanan',
       icon: BarChart3,
       roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Rekap permohonan per jenis layanan
+    },
+    {
+      path: '/riwayat-perubahan',
+      label: 'Riwayat Perubahan',
+      icon: History,
+      roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Catatan otomatis setiap perubahan data
     },
     {
       path: '/layar',
