@@ -20,8 +20,7 @@ import {
   Settings,         // Ikon untuk Pengaturan Akun
   HelpCircle,       // Ikon untuk Panduan
   BarChart3,        // Ikon untuk Rekap Layanan
-  MonitorPlay,      // Ikon untuk Layar Antrean (TV)
-  History           // Ikon untuk Riwayat Perubahan
+  MonitorPlay       // Ikon untuk Layar Antrean (TV)
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -154,12 +153,9 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       icon: BarChart3,
       roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Rekap permohonan per jenis layanan
     },
-    {
-      path: '/riwayat-perubahan',
-      label: 'Riwayat Perubahan',
-      icon: History,
-      roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Catatan otomatis setiap perubahan data
-    },
+    // Catatan: menu "Riwayat Perubahan" sengaja DISEMBUNYIKAN dari sidebar.
+    // Pencatatan tetap berjalan otomatis di database (tabel riwayat_perubahan),
+    // dan halamannya masih bisa dibuka lewat alamat /riwayat-perubahan bila diperlukan (mis. saat sidang).
     {
       path: '/layar',
       label: 'Layar Antrean (TV)',
