@@ -22,6 +22,8 @@ import { useNavigate } from 'react-router-dom'
 
 // 4. Import useAuth untuk mendapatkan data user dan fungsi logout
 import { useAuth } from '../context/AuthContext'
+// Popup konfirmasi (Ya/Batal)
+import { useDialog } from './DialogProvider'
 
 // Lingkaran foto profil
 import FotoProfil from './FotoProfil'
@@ -36,6 +38,8 @@ function TopBar({ onToggleMenu }) {
 
   // 8. Hook useAuth untuk mendapatkan data user yang sedang login
   const { user, logout } = useAuth()
+  // Fungsi popup konfirmasi
+  const tanya = useDialog()
 
   // 9. State untuk menyimpan waktu saat ini (update setiap detik)
   const [waktuSekarang, setWaktuSekarang] = useState(new Date())
@@ -90,6 +94,15 @@ function TopBar({ onToggleMenu }) {
   const handleLogout = async () => {
     // Tutup dropdown terlebih dahulu
     setShowDropdown(false)
+    // Konfirmasi dulu agar tidak keluar karena salah klik
+    const yakin = await tanya({
+      varian: 'peringatan',
+      ikon: 'keluar',
+      judul: 'Keluar dari akun?',
+      pesan: 'Anda perlu login kembali untuk menggunakan SAPA DINSOS.',
+      teksYa: 'Ya, Keluar',
+    })
+    if (!yakin) return
     try {
       // Panggil fungsi logout dari AuthContext
       await logout()

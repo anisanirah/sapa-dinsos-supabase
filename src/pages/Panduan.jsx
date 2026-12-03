@@ -43,7 +43,7 @@ const PANDUAN = {
       [Building2, 'Datang ke Kantor', 'Datang ke Dinas Sosial pada hari yang sama. Antrean yang tidak diproses pada hari tersebut akan otomatis dibatalkan.'],
       [QrCode, 'Scan di Meja Pendaftaran', 'Tunjukkan QR Code di menu "Antrean" kepada petugas pendaftaran. Status akan berubah menjadi "Terverifikasi".'],
       [Users, 'Tunggu Dipanggil', 'Petugas pelayanan akan memanggil nomor Anda lewat suara panggilan. Halaman "Antrean" juga menampilkan status "Dipanggil" dan nama petugas yang memanggil.'],
-      [CheckCircle2, 'Dilayani sampai Selesai', 'Datang ke loket petugas sesuai panggilan. Setelah pelayanan selesai, riwayat tersimpan di menu "Riwayat Antrean".'],
+      [CheckCircle2, 'Dilayani sampai Selesai', 'Datang ke loket petugas sesuai panggilan dengan membawa berkas persyaratan. Jika berkas lengkap, usulan DITERIMA. Jika ada syarat yang kurang, usulan DITOLAK dan menu "Riwayat Antrean" menampilkan syarat yang perlu dilengkapi.'],
     ],
   },
   petugas_pendaftaran: {
@@ -52,10 +52,10 @@ const PANDUAN = {
     langkah: [
       [QrCode, 'Pengunjung Daftar Online', 'Buka menu "Scan Barcode", lalu scan QR Code di HP pengunjung dengan kamera atau alat scanner. Jika valid, status menjadi "Terverifikasi" dan otomatis muncul di 4 komputer pelayanan.'],
       [UserPlus, 'Pengunjung Datang Langsung', 'Di Dashboard, isi form "Daftar Langsung" (nama, nomor HP bila ada, layanan). Sistem membuat nomor antrean + barcode.'],
-      [Printer, 'Cetak / Verifikasi Tiket', 'Setelah daftar langsung, klik "Cetak Tiket" untuk memberikan tiket kepada pengunjung, lalu klik "Verifikasi Sekarang" (pengunjung sudah hadir di tempat).'],
+      [Printer, 'Cetak / Verifikasi Tiket', 'Setelah daftar langsung, pilih ukuran tiket (Struk 58 mm atau Kertas A4), lalu klik "Verifikasi & Cetak Tiket": antrean langsung masuk ke petugas pelayanan dan tiket tercetak untuk pengunjung.'],
       [ShieldAlert, 'Barcode Ditolak', 'Jika barcode tidak valid atau kedaluwarsa, minta pengunjung mendaftar ulang (online atau langsung).'],
       [XCircle, 'Membatalkan Antrean', 'Antrean yang salah input atau pengunjungnya pulang sebelum dipanggil dapat dibatalkan dari tabel di Dashboard.'],
-      [BarChart3, 'Rekap Layanan', 'Buka menu "Rekap Layanan" untuk melihat jumlah permohonan per jenis layanan (tag), hari ini atau per bulan. Klik "Unduh PDF" untuk laporan resmi berkop surat (misalnya pilih "Bulan Ini" di akhir bulan).'],
+      [BarChart3, 'Rekap Layanan', 'Buka menu "Rekap Layanan" untuk melihat jumlah permohonan per jenis layanan, hari ini atau per bulan. Klik "Unduh PDF" untuk laporan resmi berkop surat yang hanya berisi usulan diterima. Klik kartu "Ditolak" untuk melihat daftar usulan ditolak beserta alasannya.'],
     ],
   },
   petugas_pelayanan: {
@@ -66,9 +66,9 @@ const PANDUAN = {
       [Megaphone, 'Ambil Antrean', 'Klik "Ambil" pada antrean paling atas. Status menjadi "Dipanggil" dan komputer mengumumkan nomor, nama, serta nomor loket lewat speaker. Satu petugas hanya memegang satu antrean.'],
       [Repeat, 'Panggil Ulang & Nomor Loket', 'Setiap panggilan otomatis tampil di Layar Antrean (TV ruang tunggu). Jika pengunjung belum datang, klik "Panggil Ulang". Pastikan pilihan "Loket" di kanan atas sesuai nomor loket komputer ini.'],
       [PlayCircle, 'Mulai Layani', 'Saat pengunjung tiba di loket, klik "Mulai Layani".'],
-      [CheckCircle2, 'Selesai', 'Setelah pelayanan selesai, klik "Selesai". Riwayat tercatat dan Anda bisa mengambil antrean berikutnya.'],
+      [CheckCircle2, 'Periksa Berkas: Diterima / Tolak', 'Periksa kelengkapan berkas pengunjung. Jika lengkap, klik "Diterima" (usulan diproses dan masuk rekap & PDF). Jika ada syarat yang kurang, klik "Tolak", centang syarat yang kurang dan/atau tulis catatan, lalu klik "Tolak Usulan".'],
       [UserX, 'Pengunjung Tidak Datang', 'Jika sudah dipanggil beberapa kali tetapi tidak datang, klik "Tidak Hadir" lalu ambil antrean berikutnya.'],
-      [BarChart3, 'Rekap Layanan', 'Buka menu "Rekap Layanan" untuk melihat jumlah permohonan per jenis layanan (tag), hari ini atau per bulan. Klik "Unduh PDF" untuk laporan resmi berkop surat (misalnya pilih "Bulan Ini" di akhir bulan).'],
+      [BarChart3, 'Rekap Layanan', 'Buka menu "Rekap Layanan" untuk melihat jumlah permohonan per jenis layanan, hari ini atau per bulan. Klik "Unduh PDF" untuk laporan resmi berkop surat yang hanya berisi usulan diterima. Klik kartu "Ditolak" untuk melihat daftar usulan ditolak beserta alasannya.'],
       [MonitorPlay, 'Layar Antrean (TV)', 'Di TV/komputer ruang tunggu, buka alamat sapa-dinsos.vercel.app/layar (tanpa login), lalu klik "Mulai dengan Suara". Layar menampilkan nomor yang dipanggil dan loket tujuan secara otomatis.'],
     ],
   },

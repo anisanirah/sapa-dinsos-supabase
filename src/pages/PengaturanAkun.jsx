@@ -11,12 +11,15 @@ import { User, Lock, Shield, Bell, HelpCircle, LogOut, Settings, ChevronRight } 
 import { useNavigate } from 'react-router-dom'
 // Fungsi logout dari data login
 import { useAuth } from '../context/AuthContext'
+// Popup konfirmasi (Ya/Batal)
+import { useDialog } from '../components/DialogProvider'
 // Banner judul bersama
 import KepalaHalaman from '../components/KepalaHalaman'
 
 export default function PengaturanAkun() {
   const navigate = useNavigate()
   const { logout } = useAuth() // Ambil fungsi logout dari AuthContext
+  const tanya = useDialog() // Fungsi popup konfirmasi
 
   // Daftar menu: judul, penjelasan, ikon, tujuan, dan warna kotak ikon (latar pastel + ikon berwarna)
   const menuItems = [
@@ -59,6 +62,15 @@ export default function PengaturanAkun() {
 
   // Keluar dari akun lalu kembali ke halaman login
   const handleLogout = async () => {
+    // Konfirmasi dulu agar tidak keluar karena salah klik
+    const yakin = await tanya({
+      varian: 'peringatan',
+      ikon: 'keluar',
+      judul: 'Keluar dari akun?',
+      pesan: 'Anda perlu login kembali untuk menggunakan SAPA DINSOS.',
+      teksYa: 'Ya, Keluar',
+    })
+    if (!yakin) return
     try {
       await logout() // Hapus sesi login di Supabase
       navigate('/login')

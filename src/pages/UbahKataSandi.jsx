@@ -13,8 +13,8 @@ import { Lock, Save, Eye, EyeOff, ArrowLeft } from 'lucide-react'
 import api from '../lib/api'
 // Fungsi bantu pesan error backend
 import { pesanError } from '../lib/antrean'
-// Notifikasi kecil di pojok layar
-import { useToast } from '../components/ToastProvider'
+// Popup konfirmasi & pemberitahuan berhasil
+import { useDialog } from '../components/DialogProvider'
 // Daftar persyaratan kata sandi (dicentang otomatis saat mengetik)
 import SyaratPassword, { passwordMemenuhiSyarat } from '../components/SyaratPassword'
 
@@ -24,7 +24,7 @@ const KOSONG = { password_lama: '', password: '', password_confirmation: '' }
 // Komponen halaman Ubah Kata Sandi
 export default function UbahKataSandi() {
   const navigate = useNavigate()
-  const toast = useToast()
+  const tanya = useDialog()
   // Isi form: kata sandi lama, baru, dan konfirmasi
   const [form, setForm] = useState(KOSONG)
   // true = kata sandi ditampilkan sebagai teks
@@ -43,13 +43,21 @@ export default function UbahKataSandi() {
       setError('Konfirmasi kata sandi baru tidak sama.')
       return
     }
+    // Konfirmasi sebelum mengganti kata sandi
+    const yakin = await tanya({
+      varian: 'peringatan',
+      judul: 'Ganti kata sandi?',
+      pesan: 'Setelah diganti, gunakan kata sandi baru setiap kali login. Pastikan Anda mengingatnya.',
+      teksYa: 'Ya, Ganti',
+    })
+    if (!yakin) return
     setLoading(true)
     try {
       // Kirim ke backend: PUT /api/password
       const res = await api.put('/password', form)
-      toast.success(res.data.message)
-      // Berhasil: kosongkan form kembali
+      // Berhasil: kosongkan form kembali, lalu tampilkan popup berhasil
       setForm(KOSONG)
+      await tanya({ varian: 'sukses', hanyaOk: true, judul: 'Kata sandi berhasil diganti', pesan: res.data.message || 'Gunakan kata sandi baru saat login berikutnya.' })
     } catch (err) {
       setError(pesanError(err, 'Gagal mengubah kata sandi.'))
     } finally {

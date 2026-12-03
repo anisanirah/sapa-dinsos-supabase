@@ -24,6 +24,8 @@ import { useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 // Data login (untuk cek status verifikasi email)
 import { useAuth } from '../context/AuthContext'
+// Popup konfirmasi (Ya/Batal)
+import { useDialog } from '../components/DialogProvider'
 import { pesanError, WARNA_STATUS } from '../lib/antrean'
 // Nama aplikasi, instansi, dan jam pelayanan (satu sumber untuk semua halaman)
 import { NAMA_APLIKASI, INSTANSI, HARI_LAYANAN, JAM_LAYANAN } from '../lib/merek'
@@ -91,6 +93,8 @@ function DashboardPengunjung() {
 
   // Data pengguna login: email_verified_at kosong = email belum diverifikasi
   const { user, refreshUser } = useAuth()
+  // Fungsi popup konfirmasi
+  const tanya = useDialog()
   const emailBelumVerifikasi = user && !user.email_verified_at
   // Status tombol "Kirim ulang email verifikasi"
   const [kirimUlang, setKirimUlang] = useState({ loading: false, pesan: '' })
@@ -169,6 +173,15 @@ function DashboardPengunjung() {
   // 19b. Kirim formulir -> backend membuat KODE ANTREAN + BARCODE (Tahap 1 flowchart)
   const handleAmbilAntrean = async (e) => {
     e.preventDefault()
+    // Konfirmasi: tampilkan layanan yang dipilih agar tidak salah ambil
+    const namaLayanan = layanans.find((l) => String(l.id) === String(selectedLayanan))?.nama_layanan || 'layanan ini'
+    const yakin = await tanya({
+      varian: 'info',
+      judul: 'Ambil nomor antrean?',
+      pesan: `Anda akan mengambil antrean untuk ${namaLayanan}. Satu akun hanya bisa memiliki satu antrean aktif per hari.`,
+      teksYa: 'Ya, Ambil Antrean',
+    })
+    if (!yakin) return
     setLoading(true)
     setError(null)
     setErrorKolom({})

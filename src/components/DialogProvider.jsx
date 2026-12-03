@@ -10,6 +10,7 @@
 //
 // Dengan kolom alasan (pengganti prompt()):
 //   const hasil = await tanya({ ..., input: { label: 'Alasan', pilihanCepat: ['...'] } })
+//   await tanya({ varian: 'sukses', hanyaOk: true, judul: 'Berhasil', pesan: '...' }) // pemberitahuan
 //   if (!hasil) return
 //   console.log(hasil.alasan)
 // ========================================
@@ -17,7 +18,7 @@
 // Fungsi React untuk context, state, ref, dan efek
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 // Ikon-ikon dari lucide-react
-import { AlertTriangle, HelpCircle, Info, Trash2, UserX, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, HelpCircle, Info, LogOut, Save, Trash2, UserX, XCircle } from 'lucide-react'
 
 // Wadah context agar fungsi tanya() bisa dipakai di seluruh aplikasi
 const DialogContext = createContext(null)
@@ -36,6 +37,12 @@ const VARIAN = {
     lingkaran: 'bg-amber-100 text-amber-600 ring-amber-50',
     tombol: 'bg-amber-500 hover:bg-amber-600 focus:ring-amber-300 shadow-amber-500/30',
   },
+  // Berhasil (misal: profil tersimpan) -> biasanya dipakai bersama hanyaOk: true
+  sukses: {
+    ikon: CheckCircle2,
+    lingkaran: 'bg-green-100 text-green-600 ring-green-50',
+    tombol: 'bg-green-600 hover:bg-green-700 focus:ring-green-300 shadow-green-600/30',
+  },
   // Informasi / pertanyaan biasa
   info: {
     ikon: HelpCircle,
@@ -45,7 +52,7 @@ const VARIAN = {
 }
 
 // Ikon tambahan yang bisa dipilih lewat opsi "ikon"
-const IKON_LAIN = { batal: XCircle, tidakHadir: UserX, info: Info }
+const IKON_LAIN = { batal: XCircle, tidakHadir: UserX, info: Info, keluar: LogOut, simpan: Save }
 
 // Penyedia dialog: dipasang SEKALI di main.jsx, membungkus seluruh aplikasi
 export function DialogProvider({ children }) {
@@ -174,20 +181,22 @@ export function DialogProvider({ children }) {
               </div>
             )}
 
-            {/* Tombol: Batal (kiri) dan Ya (kanan) */}
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <button
-                onClick={tolak}
-                className="rounded-xl border-2 border-slate-200 py-3 font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                {opsi.teksTidak || 'Batal'}
-              </button>
+            {/* Tombol: Batal (kiri) dan Ya (kanan). hanyaOk = satu tombol saja (pemberitahuan) */}
+            <div className={`mt-6 grid gap-3 ${opsi.hanyaOk ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              {!opsi.hanyaOk && (
+                <button
+                  onClick={tolak}
+                  className="rounded-xl border-2 border-slate-200 py-3 font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  {opsi.teksTidak || 'Batal'}
+                </button>
+              )}
               <button
                 onClick={setuju}
                 autoFocus={!opsi.input}
                 className={`rounded-xl py-3 font-semibold text-white shadow-lg outline-none focus:ring-4 ${gaya.tombol}`}
               >
-                {opsi.teksYa || 'Ya, Lanjutkan'}
+                {opsi.teksYa || (opsi.hanyaOk ? 'OK' : 'Ya, Lanjutkan')}
               </button>
             </div>
           </div>

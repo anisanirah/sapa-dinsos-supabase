@@ -28,6 +28,8 @@ import { useState, useEffect } from 'react'
 
 // 4. Import useAuth untuk mendapatkan data user yang sedang login
 import { useAuth } from '../context/AuthContext'
+// Popup konfirmasi (Ya/Batal)
+import { useDialog } from './DialogProvider'
 
 // Lingkaran foto profil
 import FotoProfil from './FotoProfil'
@@ -45,6 +47,8 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
 
   // 9. Hook useAuth untuk mendapatkan data user dan fungsi logout
   const { user, logout } = useAuth()
+  // Fungsi popup konfirmasi
+  const tanya = useDialog()
 
   // 10. State untuk menyimpan nama user yang tampil di sidebar
   const [userName, setUserName] = useState('')
@@ -67,6 +71,15 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
 
   // 13. Fungsi untuk menangani proses logout
   const handleLogout = async () => {
+    // Konfirmasi dulu agar tidak keluar karena salah klik
+    const yakin = await tanya({
+      varian: 'peringatan',
+      ikon: 'keluar',
+      judul: 'Keluar dari akun?',
+      pesan: 'Anda perlu login kembali untuk menggunakan SAPA DINSOS.',
+      teksYa: 'Ya, Keluar',
+    })
+    if (!yakin) return
     try {
       // Panggil fungsi logout dari AuthContext (akan clear token di backend)
       await logout()

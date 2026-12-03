@@ -80,6 +80,27 @@ export default function ProfilSaya() {
       return
     }
 
+    // Daftar data yang berubah (ditampilkan di popup konfirmasi)
+    const lama = user?.profile || {}
+    const label = { nama: 'Nama', no_telp: 'Nomor HP', alamat: 'Alamat' }
+    const berubah = Object.keys(label)
+      .filter((k) => (formData[k] || '').trim() !== (lama[k] || '').trim())
+      .map((k) => `${label[k]}: "${lama[k] || '-'}" → "${formData[k] || '-'}"`)
+    if (berubah.length === 0) {
+      await tanya({ varian: 'info', ikon: 'info', hanyaOk: true, judul: 'Tidak ada perubahan', pesan: 'Data diri Anda masih sama seperti sebelumnya.' })
+      setIsEditing(false)
+      return
+    }
+    // Konfirmasi sebelum menyimpan
+    const yakin = await tanya({
+      varian: 'info',
+      ikon: 'simpan',
+      judul: 'Simpan perubahan data diri?',
+      pesan: berubah.join(' • '),
+      teksYa: 'Ya, Simpan',
+    })
+    if (!yakin) return
+
     setLoading(true)
     setSuccessMessage('')
     
@@ -94,6 +115,8 @@ export default function ProfilSaya() {
       setIsEditing(false)
       // Muat ulang data pengguna agar nama di TopBar/Sidebar ikut berubah
       await refreshUser()
+      // Popup berhasil
+      await tanya({ varian: 'sukses', hanyaOk: true, judul: 'Profil berhasil disimpan', pesan: 'Data diri Anda sudah diperbarui.' })
     } catch (err) {
       // Tampilkan error per kolom dari backend (misal: nomor HP sudah dipakai)
       const errBackend = err.response?.data?.errors || {}
@@ -126,6 +149,14 @@ export default function ProfilSaya() {
     const file = e.target.files?.[0]
     e.target.value = '' // kosongkan agar file yang sama bisa dipilih lagi
     if (!file) return
+    // Konfirmasi dulu (foto lama akan diganti)
+    const yakin = await tanya({
+      varian: 'info',
+      judul: fotoPath ? 'Ganti foto profil?' : 'Pasang foto profil?',
+      pesan: `File "${file.name}" akan dipakai sebagai foto profil Anda${fotoPath ? ' dan menggantikan foto lama' : ''}.`,
+      teksYa: fotoPath ? 'Ya, Ganti Foto' : 'Ya, Pasang Foto',
+    })
+    if (!yakin) return
     setSedangFoto(true)
     try {
       await unggahFotoProfil(file, user.id)
