@@ -175,9 +175,12 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
                 {adaKategori && (
                   <div className="sticky top-0 z-10 bg-white px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-[#1565c0]">
                     {g.kategori || 'Lainnya'}
+                    {/* Jumlah sub-layanan di jenis ini */}
+                    <span className="ml-1.5 font-semibold text-slate-400">({g.item.length})</span>
                   </div>
                 )}
-                <ul role="group">
+                {/* Sub-layanan dibuat menjorok ke dalam + garis tipis di kiri agar kelihatan "anak" dari jenisnya */}
+                <ul role="group" className={adaKategori ? 'ml-4 border-l-2 border-blue-100 pl-2' : ''}>
                   {g.item.map((l) => {
                     urut += 1
                     const i = urut
@@ -190,7 +193,7 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
                         data-urut={i}
                         onMouseEnter={() => setSorot(i)}
                         onMouseDown={(e) => { e.preventDefault(); pilih(l) }}
-                        className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${adaKategori ? 'ml-1' : ''}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5
                           ${aktif ? 'bg-blue-50' : i === sorot ? 'bg-slate-50' : ''}`}
                       >
                         <span className={`min-w-0 flex-1 truncate ${aktif ? 'font-semibold text-[#0d5bc4]' : 'text-slate-800'}`}>{l.nama_layanan}</span>
