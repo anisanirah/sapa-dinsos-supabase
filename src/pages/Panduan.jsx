@@ -39,7 +39,7 @@ const PANDUAN = {
     deskripsi: 'Ikuti langkah berikut untuk mendapatkan pelayanan di Dinas Sosial.',
     langkah: [
       [Mail, 'Verifikasi Email', 'Setelah mendaftar, buka email dari SAPA DINSOS dan klik "Verifikasi Email". Tanpa verifikasi, Anda belum bisa mengambil antrean online.'],
-      [Ticket, 'Ambil Nomor Antrean', 'Di Dashboard, pilih jenis layanan lalu klik "Ambil Nomor Antrean". Anda mendapat nomor (contoh: A001) dan QR Code. Satu akun hanya bisa memiliki satu antrean aktif per hari.'],
+      [Ticket, 'Ambil Nomor Antrean', 'Di Dashboard, pilih jenis layanan lalu klik "Ambil Nomor Antrean". Anda mendapat nomor (contoh: 001) dan QR Code. Satu akun hanya bisa memiliki satu antrean aktif per hari.'],
       [Building2, 'Datang ke Kantor', 'Datang ke Dinas Sosial pada hari yang sama. Antrean yang tidak diproses pada hari tersebut akan otomatis dibatalkan.'],
       [QrCode, 'Scan di Meja Pendaftaran', 'Tunjukkan QR Code di menu "Antrean" kepada petugas pendaftaran. Status akan berubah menjadi "Terverifikasi".'],
       [Users, 'Tunggu Dipanggil', 'Petugas pelayanan akan memanggil nomor Anda lewat suara panggilan. Halaman "Antrean" juga menampilkan status "Dipanggil" dan nama petugas yang memanggil.'],
@@ -62,7 +62,7 @@ const PANDUAN = {
     judul: 'Panduan untuk Petugas Pelayanan',
     deskripsi: 'Ikuti langkah berikut sesuai urutan.',
     langkah: [
-      [ListOrdered, 'Lihat Daftar Antrean', 'Dashboard menampilkan antrean yang sudah TERVERIFIKASI (format: A001 - Nama). Daftar diperbarui otomatis setiap beberapa detik.'],
+      [ListOrdered, 'Lihat Daftar Antrean', 'Dashboard menampilkan antrean yang sudah TERVERIFIKASI (format: 001 - Nama). Daftar diperbarui otomatis setiap beberapa detik.'],
       [Megaphone, 'Ambil Antrean', 'Klik "Ambil" pada antrean paling atas. Status menjadi "Dipanggil" dan komputer mengumumkan nomor, nama, serta nomor loket lewat speaker. Satu petugas hanya memegang satu antrean.'],
       [Repeat, 'Panggil Ulang & Nomor Loket', 'Setiap panggilan otomatis tampil di Layar Antrean (TV ruang tunggu). Jika pengunjung belum datang, klik "Panggil Ulang". Pastikan pilihan "Loket" di kanan atas sesuai nomor loket komputer ini.'],
       [PlayCircle, 'Mulai Layani', 'Saat pengunjung tiba di loket, klik "Mulai Layani".'],

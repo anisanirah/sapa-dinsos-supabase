@@ -2,7 +2,7 @@
 // FILE: petugas/DashboardPelayanan.jsx
 // DESKRIPSI: Dashboard PETUGAS PELAYANAN (4 komputer loket).
 // Sesuai alur:
-//  - Daftar antrean TERVERIFIKASI tampil dengan format "A001 - Siti Nurhaliza"
+//  - Daftar antrean TERVERIFIKASI tampil dengan format "001 - Siti Nurhaliza"
 //  - Klik "Ambil"        : TERVERIFIKASI -> DIPANGGIL (komputer loket mengumumkan panggilan lewat speaker)
 //  - Klik "Panggil Ulang": mengulang pengumuman suara (status tidak berubah)
 //  - Klik "Mulai Layani" : DIPANGGIL     -> DILAYANI
@@ -442,7 +442,7 @@ export default function DashboardPelayanan() {
               {daftar.map((a, i) => (
                 <li key={a.id} className={`px-6 py-4 flex items-center gap-4 ${i === 0 ? 'bg-blue-50/50' : ''}`}>
                   <div className="flex-1 min-w-0">
-                    {/* Format sesuai alur: A001 - Siti Nurhaliza */}
+                    {/* Format sesuai alur: 001 - Siti Nurhaliza */}
                     <div className="font-semibold text-slate-800 truncate">
                       <span className="text-[#1565c0] font-extrabold">{a.nomor_antrean}</span> - {a.nama_tampil}
                     </div>

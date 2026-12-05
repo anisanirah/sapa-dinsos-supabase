@@ -7,7 +7,7 @@
 // 
 // ALUR SESUAI FLOWCHART TAHAP 1:
 // Pengunjung daftar online → Pilih layanan → Sistem generate 
-// KODE ANTREAN (A001) + BARCODE → Status: MENUNGGU
+// KODE ANTREAN (001) + BARCODE → Status: MENUNGGU
 // ========================================
 
 // 1. Import hook useState dan useEffect dari React

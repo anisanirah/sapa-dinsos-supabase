@@ -14,7 +14,7 @@ const ANGKA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', '
 // Kunci penyimpanan di browser (localStorage) untuk nomor loket komputer ini
 const KUNCI_LOKET = 'nomorLoket'
 
-// Mengubah "A001" menjadi "A, nol, nol, satu" agar dibaca per huruf/angka dengan jelas
+// Mengubah nomor "001" menjadi "nol, nol, satu" agar dibaca per angka dengan jelas (huruf, bila ada, dibaca per huruf)
 export function ejaNomor(nomor) {
   return String(nomor || '')
     .split('')
@@ -120,7 +120,7 @@ export async function adaSuaraIndonesia() {
 }
 
 // Mengumumkan panggilan antrean: ding-dong, lalu kalimat dibacakan
-// data = { nomor: 'A001', nama: 'Siti Nurhaliza', loket: '2' }
+// data = { nomor: '001', nama: 'Siti Nurhaliza', loket: '2' }
 export async function umumkanPanggilan(data) {
   await bunyiDingDong()
   if (!suaraDidukung()) return
