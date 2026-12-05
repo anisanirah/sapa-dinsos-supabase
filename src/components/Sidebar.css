@@ -1,190 +1,237 @@
 /* ========================================
-SIDEBAR - Styling konsisten di semua halaman
-Dengan logout yang selalu terlihat
+SIDEBAR - panel melayang bersudut membulat (warna tetap: putih + biru SAPA DINSOS)
+Susunan: MENU + tombol ciut → menu utama → garis → kotak menu bawah → profil
+Mode "ciut": hanya ikon (lebar 72px), keterangan muncul saat kursor diarahkan
 ======================================== */
 
-/* --- 1. Container Utama Sidebar --- */
-/* Sidebar putih dengan border kanan, fixed di kiri */
-/* Tinggi disesuaikan: 100vh dikurangi tinggi TopBar (64px) */
+/* --- 1. Panel utama sidebar --- */
+/* Melayang 12px dari tepi kiri & di bawah TopBar (64px), sudut membulat, bayangan lembut */
 .sidebar {
-  width: 256px;
-  min-width: 256px;
+  width: 232px;
   background: white;
-  border-right: 1px solid #e0e6ed;
+  border: 1px solid #e0e6ed;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
-  padding: 24px 0;
-  flex-shrink: 0;
-  height: calc(100vh - 64px); /* ← PENTING: Kurangi tinggi TopBar */
-  overflow-y: auto; /* Scroll jika konten kepanjangan */
+  padding: 18px 12px 14px;
+  height: calc(100vh - 64px - 24px); /* tinggi layar dikurangi TopBar dan jarak atas-bawah */
+  overflow-y: auto;                  /* scroll jika menu kepanjangan */
+  overflow-x: hidden;
   position: fixed;
-  top: 64px; /* Di bawah TopBar */
-  left: 0;
+  top: calc(64px + 12px);
+  left: 12px;
   z-index: 100;
+  transition: width 0.2s ease, padding 0.2s ease;
 }
 
-/* --- 2. Label "MENU" --- */
+/* --- 2. Baris atas: label MENU + tombol ciut --- */
+.sidebar-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 0 12px;
+  margin-bottom: 12px;
+}
 .sidebar-menu-label {
   font-size: 13px;
   letter-spacing: 0.5px;
   color: #334155;
   font-weight: 700;
-  padding: 0 24px;
-  margin-bottom: 12px;
+}
+.sidebar-ciut-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #e0e6ed;
+  background: #f5f7fa;
+  color: #334155;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.sidebar-ciut-btn:hover {
+  background: #e8f1fd;
+  color: #0d5bc4;
 }
 
-/* --- 3. Container Menu --- */
+/* --- 3. Menu utama --- */
 .sidebar-menu {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 0 14px;
-  /* Tidak lagi mengisi seluruh tinggi: info akun langsung di bawah menu */
 }
 
-/* --- 4. Item Menu --- */
+/* --- 4. Item menu (dipakai menu utama & kotak bawah) --- */
 .sidebar-menu-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   color: #1e293b;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 15px;
   font-weight: 500;
-  transition: all 0.2s;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
-
-/* Efek hover pada menu */
 .sidebar-menu-item:hover {
   background-color: #f0f4f8;
   color: #1976d2;
 }
-
-/* Menu yang sedang aktif (halaman saat ini) */
+/* Menu aktif: tetap biru SAPA DINSOS */
 .sidebar-menu-item.active {
   background-color: #0d5bc4;
   color: white;
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(13, 91, 196, 0.25);
 }
-
-/* Ikon menu */
 .menu-icon {
-  font-size: 18px;
-  width: 24px;
-  text-align: center;
+  flex-shrink: 0;
   color: inherit;
 }
 
-/* --- 5. Footer Sidebar --- */
-/* Footer (info akun + logout) tampil tepat di bawah daftar menu */
-.sidebar-footer {
-  padding: 16px 14px;
-  margin-top: 16px; /* Info akun & logout langsung di bawah menu */
-  border-top: 1px solid #e0e6ed;
-  background: transparent;
-  flex-shrink: 0; /* Footer tidak boleh mengecil */
+/* --- 5. Garis pemisah --- */
+.sidebar-garis {
+  height: 1px;
+  background: #e0e6ed;
+  margin: 14px 8px;
 }
 
-/* --- 6. Info User di Sidebar --- */
-.sidebar-user-info {
-  padding: 12px 10px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #e0e6ed;
+/* --- 6. Kotak menu bawah (Panduan, Pengaturan Akun, Logout) --- */
+.sidebar-kotak {
   display: flex;
-  align-items: center;   /* foto & nama sejajar */
-  gap: 12px;
+  flex-direction: column;
+  gap: 2px;
+  background: #f5f8fd;
+  border: 1px solid #e3ecf8;
+  border-radius: 16px;
+  padding: 6px;
+}
+.sidebar-kotak .sidebar-menu-item {
+  padding: 10px 12px;
+  font-size: 14.5px;
+}
+.sidebar-kotak .sidebar-menu-item:hover {
+  background: white;
+}
+.sidebar-kotak .sidebar-menu-item.active {
+  background-color: #0d5bc4;
+  color: white;
 }
 
-/* Kolom nama + peran di samping foto */
+/* Tombol Logout: merah seperti sebelumnya */
+.sidebar-logout {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: #dc3545;
+  font-weight: 700;
+}
+.sidebar-logout:hover,
+.sidebar-kotak .sidebar-logout:hover {
+  background-color: #fdecea;
+  color: #dc3545;
+}
+
+/* --- 7. Profil di bawah --- */
+.sidebar-footer {
+  margin-top: auto;   /* dorong profil ke paling bawah panel */
+  flex-shrink: 0;
+}
+.sidebar-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 8px;
+}
 .sidebar-user-teks {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-
-/* Nama user */
 .user-name {
-  font-size: 15px;
-  font-weight: 600;  /* tidak terlalu tebal */
+  font-size: 14.5px;
+  font-weight: 600;
   color: #0f1e33;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-/* Role user */
 .user-role {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #64748b;
-  text-transform: capitalize;
 }
 
-/* --- 7. Tombol Logout --- */
-.sidebar-logout {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  color: #dc3545;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 700;
-  border-radius: 10px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  width: 100%;
-  transition: background 0.2s;
+/* --- 8. Mode CIUT (hanya ikon), khusus layar lebar --- */
+@media (min-width: 1025px) {
+  .sidebar.ciut {
+    width: 72px;
+    padding: 18px 10px 14px;
+  }
+  .sidebar.ciut .sidebar-kepala {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar.ciut .sidebar-menu-label,
+  .sidebar.ciut .menu-teks {
+    display: none;     /* sembunyikan tulisan, sisakan ikon */
+  }
+  .sidebar.ciut .sidebar-menu-item {
+    justify-content: center;
+    padding: 11px 0;
+  }
+  .sidebar.ciut .sidebar-kotak {
+    padding: 4px;
+  }
+  .sidebar.ciut .sidebar-user-info {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar.ciut .sidebar-garis {
+    margin: 14px 4px;
+  }
 }
 
-/* Efek hover pada tombol logout */
-.sidebar-logout:hover {
-  background-color: #fdecea;
-}
-
-/* Ikon logout */
-.logout-icon {
-  color: #dc3545;
-}
-
-.sidebar-logout span {
-  color: #dc3545;
-}
-
-/* --- 8. Scrollbar Custom untuk Sidebar --- */
-/* Agar scrollbar tidak mengganggu tampilan */
+/* --- 9. Scrollbar tipis --- */
 .sidebar::-webkit-scrollbar {
   width: 4px;
 }
-
 .sidebar::-webkit-scrollbar-track {
   background: transparent;
 }
-
 .sidebar::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 2px;
 }
-
 .sidebar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
 /* ========================================
    TAMPILAN HP & TABLET (lebar layar <= 1024px)
    Sidebar disembunyikan di luar layar sebelah kiri,
    lalu meluncur masuk saat tombol ☰ di TopBar ditekan.
+   Tombol ciut tidak dipakai di HP.
    ======================================== */
 @media (max-width: 1024px) {
   .sidebar {
-    transform: translateX(-100%);      /* sembunyi di kiri layar */
-    transition: transform 0.25s ease;  /* animasi meluncur */
-    box-shadow: none;
-    z-index: 950;                      /* di atas konten, di bawah TopBar */
+    transform: translateX(calc(-100% - 16px)); /* sembunyi di kiri layar */
+    transition: transform 0.25s ease;          /* animasi meluncur */
+    z-index: 950;                              /* di atas konten, di bawah TopBar */
   }
   .sidebar.terbuka {
-    transform: translateX(0);          /* tampil */
+    transform: translateX(0);                  /* tampil */
     box-shadow: 8px 0 24px rgba(15, 23, 42, 0.18);
+  }
+  .sidebar-ciut-btn {
+    display: none;
   }
   /* Lapisan gelap di belakang menu */
   .sidebar-latar {

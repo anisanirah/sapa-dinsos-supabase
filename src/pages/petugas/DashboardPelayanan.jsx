@@ -287,7 +287,7 @@ export default function DashboardPelayanan() {
 
       {/* ===== EMPAT KARTU STATISTIK ===== */}
       {/* Di HP statistik ditaruh setelah kartu kerja (order-last), di layar lebar tetap di atas */}
-      <div className="order-last lg:order-none grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="order-last lg:order-none grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={<ListOrdered size={26} />} color="blue" label="Siap Dipanggil" value={stats?.terverifikasi ?? 0} sub="Sudah terverifikasi" />
         <StatCard icon={<Megaphone size={26} />} color="orange" label="Sedang Diproses" value={(stats?.dipanggil ?? 0) + (stats?.dilayani ?? 0)} sub="Dipanggil + dilayani" />
         <StatCard icon={<CheckCircle2 size={26} />} color="green" label="Selesai Hari Ini" value={stats?.selesai ?? 0} sub="Semua loket" />

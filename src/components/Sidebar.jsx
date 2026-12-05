@@ -3,6 +3,9 @@
 // DESKRIPSI: Sidebar navigasi yang muncul di semua halaman dashboard.
 // Menu ditampilkan berdasarkan role user yang sedang login.
 // Footer (info user + logout) selalu terlihat di bagian bawah.
+// Tampilan: panel melayang bersudut membulat, menu utama di atas, kotak menu bantuan
+// (Panduan, Pengaturan Akun, Logout) di bawah, dan profil paling bawah.
+// Sidebar bisa DICIUTKAN menjadi ikon saja (tombol di pojok atas), pilihan disimpan di browser.
 // ========================================
 
 // 1. Import Link untuk navigasi antar halaman tanpa reload
@@ -20,7 +23,9 @@ import {
   Settings,         // Ikon untuk Pengaturan Akun
   HelpCircle,       // Ikon untuk Panduan
   BarChart3,        // Ikon untuk Rekap Layanan
-  MonitorPlay       // Ikon untuk Layar Antrean (TV)
+  MonitorPlay,      // Ikon untuk Layar Antrean (TV)
+  PanelLeftClose,   // Ikon tombol menciutkan sidebar
+  PanelLeftOpen     // Ikon tombol melebarkan sidebar
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -55,6 +60,16 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
 
   // 11. State untuk menyimpan role user (pengunjung/petugas)
   const [userRole, setUserRole] = useState('')
+
+  // State sidebar ciut (hanya ikon). Nilai awal dibaca dari localStorage agar pilihan petugas tetap diingat.
+  const [ciut, setCiut] = useState(() => {
+    try { return localStorage.getItem('sidebarCiut') === '1' } catch { return false }
+  })
+  // Setiap kali berubah: simpan pilihan & beri kelas pada <html> agar lebar konten ikut menyesuaikan (lihat index.css)
+  useEffect(() => {
+    try { localStorage.setItem('sidebarCiut', ciut ? '1' : '0') } catch { /* abaikan jika storage tidak tersedia */ }
+    document.documentElement.classList.toggle('sidebar-ciut', ciut)
+  }, [ciut])
 
   // 12. useEffect: Update nama dan role user saat data user berubah
   useEffect(() => {
@@ -177,6 +192,9 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
     }
   ]
 
+  // Menu yang ditaruh di kotak bawah (bantuan & akun), sisanya menjadi menu utama di atas
+  const PATH_BAWAH = ['/panduan', '/pengaturan']
+
   // 16. Filter menu berdasarkan role user yang sedang login
   // Hanya menu yang role-nya sesuai dengan userRole yang akan ditampilkan
   const filteredMenu = menuItems.filter(item => {
@@ -186,55 +204,76 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
     return item.roles.includes(userRole)
   })
 
+  // Menu utama (atas) dan menu kotak bawah
+  const menuUtama = filteredMenu.filter((m) => !PATH_BAWAH.includes(m.path))
+  const menuBawah = filteredMenu.filter((m) => PATH_BAWAH.includes(m.path))
+
+  // Satu tombol menu. title = keterangan yang muncul saat kursor diarahkan (berguna ketika sidebar ciut)
+  const ItemMenu = ({ item }) => (
+    <Link
+      to={item.path}
+      title={item.label}
+      // Menu bertanda tabBaru (Layar Antrean) dibuka di tab browser baru
+      target={item.tabBaru ? '_blank' : undefined}
+      rel={item.tabBaru ? 'noopener noreferrer' : undefined}
+      // Tambahkan class 'active' jika path sedang aktif
+      className={`sidebar-menu-item ${isActive(item.path) ? 'active' : ''}`}
+    >
+      <item.icon size={19} strokeWidth={2} className="menu-icon" />
+      <span className="menu-teks">{item.label}</span>
+    </Link>
+  )
+
+  // Nama peran yang mudah dibaca
+  const namaPeran = userRole === 'petugas_pendaftaran' ? 'Petugas Pendaftaran'
+    : userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan' : 'Pengunjung'
+
   // 17. Return JSX: Struktur tampilan sidebar
   return (
-    // Kelas "terbuka" membuat sidebar muncul di layar HP (lihat Sidebar.css)
-    <aside className={`sidebar ${terbuka ? 'terbuka' : ''}`}>
-      {/* Label "MENU" di bagian atas sidebar */}
-      <div className="sidebar-menu-label">MENU</div>
+    // Kelas "terbuka" membuat sidebar muncul di layar HP; kelas "ciut" = hanya ikon (lihat Sidebar.css)
+    <aside className={`sidebar ${terbuka ? 'terbuka' : ''} ${ciut ? 'ciut' : ''}`}>
+      {/* Baris atas: label MENU + tombol ciutkan/lebarkan */}
+      <div className="sidebar-kepala">
+        <span className="sidebar-menu-label">MENU</span>
+        <button
+          type="button"
+          className="sidebar-ciut-btn"
+          onClick={() => setCiut(!ciut)}
+          title={ciut ? 'Lebarkan menu' : 'Ciutkan menu'}
+          aria-label={ciut ? 'Lebarkan menu' : 'Ciutkan menu'}
+        >
+          {ciut ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
+      </div>
 
-      {/* Container untuk daftar menu */}
+      {/* Menu utama */}
       <nav className="sidebar-menu">
-        {/* Looping filteredMenu untuk merender setiap item menu */}
-        {filteredMenu.map((item, index) => (
-          <Link
-            key={index}
-            to={item.path}
-            // Menu bertanda tabBaru (Layar Antrean) dibuka di tab browser baru
-            target={item.tabBaru ? '_blank' : undefined}
-            rel={item.tabBaru ? 'noopener noreferrer' : undefined}
-            // Tambahkan class 'active' jika path sedang aktif
-            className={`sidebar-menu-item ${isActive(item.path) ? 'active' : ''}`}
-          >
-            {/* Render ikon dari komponen yang tersimpan di item.icon */}
-            <item.icon size={18} strokeWidth={2} className="menu-icon" />
-            {/* Tampilkan label menu */}
-            <span>{item.label}</span>
-          </Link>
-        ))}
+        {menuUtama.map((item) => <ItemMenu key={item.path} item={item} />)}
       </nav>
 
-      {/* Footer sidebar: Info user dan tombol logout */}
-      {/* margin-top: auto di CSS akan mendorong footer ini ke bawah */}
+      {/* Garis pemisah */}
+      <div className="sidebar-garis" />
+
+      {/* Kotak menu bawah: Panduan, Pengaturan Akun, Logout */}
+      <div className="sidebar-kotak">
+        {menuBawah.map((item) => <ItemMenu key={item.path} item={item} />)}
+        {/* Tombol Logout (meminta konfirmasi dulu) */}
+        <button onClick={handleLogout} className="sidebar-menu-item sidebar-logout" title="Logout">
+          <LogOut size={19} strokeWidth={2} className="menu-icon" />
+          <span className="menu-teks">Logout</span>
+        </button>
+      </div>
+
+      {/* Profil di paling bawah (margin-top: auto mendorongnya ke bawah) */}
       <div className="sidebar-footer">
-        {/* Info user: nama dan role */}
-        <div className="sidebar-user-info">
-          {/* Foto profil kecil di samping nama */}
+        <div className="sidebar-garis" />
+        <div className="sidebar-user-info" title={`${userName} • ${namaPeran}`}>
           <FotoProfil path={user?.profile?.foto_path} nama={userName} ukuran={42} />
-          <div className="sidebar-user-teks">
+          <div className="sidebar-user-teks menu-teks">
             <span className="user-name">{userName}</span>
-            <span className="user-role">
-              {userRole === 'petugas_pendaftaran' ? 'Petugas Pendaftaran' :
-               userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan' : 'Pengunjung'}
-            </span>
+            <span className="user-role">{namaPeran}</span>
           </div>
         </div>
-
-        {/* Tombol Logout dengan fungsi handleLogout */}
-        <button onClick={handleLogout} className="sidebar-logout">
-          <LogOut size={18} strokeWidth={2} className="logout-icon" />
-          <span>Logout</span>
-        </button>
       </div>
     </aside>
   )

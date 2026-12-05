@@ -120,6 +120,16 @@ LAYOUT APLIKASI
   padding-bottom: 80px; /* Tambah padding bawah agar konten tidak terpotong */
 }
 
+/* Saat sidebar diciutkan (hanya ikon, lebar 72px + jarak 12px), konten ikut melebar */
+@media (min-width: 1025px) {
+  html.sidebar-ciut .app-content {
+    margin-left: 96px;
+  }
+  .app-content {
+    transition: margin-left 0.2s ease;
+  }
+}
+
 /* HP & tablet: sidebar disembunyikan, jadi konten memakai lebar penuh */
 @media (max-width: 1024px) {
   .app-content {

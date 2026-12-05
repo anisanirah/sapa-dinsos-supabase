@@ -28,15 +28,15 @@ export function BannerSapaan({ nama, subjudul }) {
       <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 45 C 150 10, 300 60, 450 30 C 520 15, 570 25, 600 20 L 600 60 L 0 60 Z" fill="#ffffff" opacity="0.10" />
       </svg>
-      <div className="relative flex flex-col sm:flex-row sm:items-center gap-4 px-6 sm:px-8 py-6">
+      <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-5 sm:px-8 py-5 sm:py-6">
         {/* Kiri: tanggal, sapaan, keterangan */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 text-sm text-blue-50">
             <CalendarDays size={18} />
             {waktu.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
-          <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold flex items-center gap-2 flex-wrap">
-            {sapaan}, {nama} <Hand size={30} />
+          <h2 className="mt-2 text-xl sm:text-3xl font-extrabold flex items-center gap-2 flex-wrap">
+            {sapaan}, {nama} <Hand className="w-6 h-6 sm:w-[30px] sm:h-[30px]" />
           </h2>
           <p className="mt-1 text-blue-50">{subjudul}</p>
         </div>
@@ -45,8 +45,8 @@ export function BannerSapaan({ nama, subjudul }) {
         {/* Kanan: jam berjalan */}
         <div className="sm:pl-6 text-left sm:text-right">
           <div className="flex items-center sm:justify-end gap-3">
-            <Clock size={34} strokeWidth={2} />
-            <span className="text-4xl sm:text-5xl font-extrabold tabular-nums">{waktu.toLocaleTimeString('id-ID', { hour12: false })}</span>
+            <Clock strokeWidth={2} className="w-6 h-6 sm:w-[34px] sm:h-[34px]" />
+            <span className="text-3xl sm:text-5xl font-extrabold tabular-nums">{waktu.toLocaleTimeString('id-ID', { hour12: false })}</span>
           </div>
           <div className="text-sm text-blue-50 mt-1">WIB</div>
         </div>
@@ -66,13 +66,15 @@ const WARNA_KARTU = {
 export function StatCard({ icon, label, value, sub, color }) {
   const w = WARNA_KARTU[color] || WARNA_KARTU.blue
   return (
-    <div className={`grain-halus flex items-center gap-3 rounded-2xl border p-4 shadow-sm ${w.kartu}`}>
-      {/* Kotak ikon bulat berwarna */}
-      <div className={`flex w-14 h-14 flex-shrink-0 items-center justify-center rounded-full ${w.ikon}`}>{icon}</div>
+    // HP: ikon di atas & tulisan lebih kecil agar 2 kartu muat sebaris tanpa berdesakan.
+    // Layar lebar (sm ke atas): ikon di kiri seperti biasa.
+    <div className={`grain-halus flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4 rounded-2xl border shadow-sm ${w.kartu}`}>
+      {/* Kotak ikon bulat berwarna (lebih kecil di HP) */}
+      <div className={`flex w-10 h-10 sm:w-14 sm:h-14 flex-shrink-0 items-center justify-center rounded-full [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6 ${w.ikon}`}>{icon}</div>
       <div className="min-w-0">
-        <div className="text-sm font-semibold text-slate-700 leading-snug">{label}</div>
-        <div className="text-3xl font-extrabold text-[#0f1e33] leading-tight">{value}</div>
-        {sub && <div className="text-xs text-slate-500 leading-snug">{sub}</div>}
+        <div className="text-xs sm:text-sm font-semibold text-slate-700 leading-snug">{label}</div>
+        <div className="text-2xl sm:text-3xl font-extrabold text-[#0f1e33] leading-tight">{value}</div>
+        {sub && <div className="text-[11px] sm:text-xs text-slate-500 leading-snug">{sub}</div>}
       </div>
     </div>
   )
