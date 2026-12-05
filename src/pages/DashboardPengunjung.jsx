@@ -34,6 +34,8 @@ import KepalaHalaman from '../components/KepalaHalaman'
 import FormDataTamu, { DATA_TAMU_KOSONG } from '../components/FormDataTamu'
 // Modal tiket bukti pendaftaran antrean
 import TiketAntrean from '../components/TiketAntrean'
+// Kotak pilihan layanan yang dikelompokkan per jenis
+import PilihLayanan from '../components/PilihLayanan'
 
 // 5. Import ikon dari library lucide-react untuk visualisasi UI
 import {
@@ -43,7 +45,6 @@ import {
   FileText,       // Ikon untuk dokumen persyaratan
   Info,           // Ikon untuk informasi
   ArrowRight,     // Ikon panah kanan untuk navigasi
-  ChevronDown,    // Ikon panah bawah pada pilihan layanan
   Loader2,        // Ikon loading spinner
   AlertCircle,    // Ikon peringatan untuk error
   X               // Ikon X untuk tutup modal formulir
@@ -290,23 +291,15 @@ function DashboardPengunjung() {
             </div>
           )}
 
-          {/* Pilihan layanan (panah bawah digambar sendiri agar rapi) */}
-          <div className="relative mb-5">
-            <select
+          {/* Pilihan layanan dikelompokkan per jenis, bisa dicari (komponen PilihLayanan) */}
+          <div className="mb-5">
+            <PilihLayanan
+              layanans={layanans}
               value={selectedLayanan}
-              onChange={(e) => setSelectedLayanan(e.target.value)}
-              aria-label="Pilih Layanan"
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-5 py-3.5 pr-12 text-slate-800 font-medium shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
-            >
-              <option value="">Pilih Layanan</option>
-              {/* Looping data layanan dari database untuk pilihan dropdown */}
-              {layanans.map((layanan) => (
-                <option key={layanan.id} value={layanan.id}>
-                  {layanan.nama_layanan}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={20} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-700" />
+              onChange={setSelectedLayanan}
+              placeholder="Pilih jenis layanan"
+              besar
+            />
           </div>
 
           {/* Tombol Ambil Antrean dengan tanda loading */}

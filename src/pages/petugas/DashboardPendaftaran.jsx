@@ -36,6 +36,8 @@ import {
 } from './komponen'
 // Tiket ukuran struk (printer thermal 58 mm)
 import TiketStruk from '../../components/TiketStruk'
+// Kotak pilihan layanan yang dikelompokkan per jenis
+import PilihLayanan from '../../components/PilihLayanan'
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 
@@ -271,16 +273,14 @@ export default function DashboardPendaftaran() {
           />
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-gray-700">Jenis Layanan *</label>
-            {/* Gaya kotak disamakan dengan kolom data tamu (sudut bulat + cahaya biru saat aktif) */}
-            <select
+            {/* Pilihan layanan dikelompokkan per jenis, bisa dicari (komponen PilihLayanan) */}
+            <PilihLayanan
+              layanans={layanans}
               value={form.layanan_id}
-              onChange={(e) => setForm({ ...form, layanan_id: e.target.value })}
-              className="w-full cursor-pointer rounded-xl border-2 border-gray-200 bg-white px-3 py-2.5 outline-none transition hover:border-blue-200 focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
+              onChange={(id) => setForm((f) => ({ ...f, layanan_id: id }))}
+              placeholder="Pilih jenis layanan"
               required
-            >
-              <option value="">-- Pilih Layanan --</option>
-              {layanans.map((l) => <option key={l.id} value={l.id}>{l.nama_layanan}</option>)}
-            </select>
+            />
           </div>
           <button type="submit" disabled={menyimpan} className="w-full py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-semibold flex items-center justify-center gap-2 shadow-md shadow-blue-200 transition hover:-translate-y-0.5 disabled:opacity-50">
             {menyimpan ? <><Loader2 size={18} className="animate-spin" /> Menyimpan...</> : <><UserPlus size={18} /> Buat Nomor Antrean</>}
