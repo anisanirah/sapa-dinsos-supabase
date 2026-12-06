@@ -3,8 +3,10 @@
 // DESKRIPSI: Dashboard PETUGAS PELAYANAN (4 komputer loket).
 // Sesuai alur:
 //  - Daftar antrean TERVERIFIKASI tampil dengan format "001 - Siti Nurhaliza"
-//  - Klik "Ambil"        : TERVERIFIKASI -> DIPANGGIL (komputer loket mengumumkan panggilan lewat speaker)
-//  - Klik "Panggil Ulang": mengulang pengumuman suara (status tidak berubah)
+//  - Klik "Ambil"        : TERVERIFIKASI -> DIPANGGIL (nomor tampil & diumumkan oleh LAYAR TV, tanpa nama)
+//  - Klik "Panggil Ulang": menampilkan & mengumumkan ulang di layar TV (status tidak berubah)
+// Komputer loket TIDAK ikut membacakan panggilan, agar suara tidak dobel dengan layar TV
+// dan nama pengunjung tidak diumumkan (privasi). Komputer loket hanya berbunyi saat ada antrean baru.
 //  - Klik "Mulai Layani" : DIPANGGIL     -> DILAYANI
 //  - Klik "Diterima"     : DILAYANI      -> SELESAI (berkas lengkap, usulan diproses)
 //  - Klik "Tolak"        : DILAYANI      -> SELESAI (syarat belum lengkap, usulan ditolak)
@@ -35,7 +37,7 @@ import { BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 // Suara pemanggilan antrean (ding-dong + dibacakan dalam bahasa Indonesia)
-import { umumkanPanggilan, ambilNomorLoket, simpanNomorLoket, adaSuaraIndonesia } from '../../lib/suara'
+import { ambilNomorLoket, simpanNomorLoket } from '../../lib/suara'
 
 // Data diperbarui otomatis setiap 5 detik
 const REFRESH_INTERVAL = 5000
@@ -66,18 +68,12 @@ export default function DashboardPelayanan() {
   const [loket, setLoket] = useState(() => ambilNomorLoket(user?.profile?.nama))
   // Antrean yang sedang dibuka di jendela "Tolak usulan" (null = jendela tertutup)
   const [antreanDitolak, setAntreanDitolak] = useState(null)
-  // false = komputer ini tidak punya suara berbahasa Indonesia (tampilkan peringatan)
-  const [suaraIndonesia, setSuaraIndonesia] = useState(true)
 
   // Saat data akun baru termuat, isi nomor loket dari nama akun (misal "Petugas Pelayanan 2" -> 2)
   useEffect(() => {
     if (!loket) setLoket(ambilNomorLoket(user?.profile?.nama))
   }, [user, loket])
 
-  // Periksa sekali apakah browser memiliki suara berbahasa Indonesia
-  useEffect(() => {
-    adaSuaraIndonesia().then(setSuaraIndonesia)
-  }, [])
 
   // Ambil 3 data sekaligus: antrean milik saya, daftar terverifikasi, dan statistik
   const fetchData = useCallback(async () => {
@@ -129,12 +125,6 @@ export default function DashboardPelayanan() {
     }
   }
 
-  // Umumkan panggilan lewat speaker komputer ini (jika suara dinyalakan)
-  const panggilDenganSuara = (a) => {
-    if (!suaraAktif) return
-    umumkanPanggilan({ nomor: a.nomor_antrean, nama: a.nama_tampil, loket })
-  }
-
   // Kirim panggilan ke LAYAR TV ruang tunggu (halaman /layar).
   // Jika gagal (misal internet putus), petugas cukup diberi tahu; pelayanan tetap jalan.
   const tampilkanDiLayar = async (a) => {
@@ -156,15 +146,14 @@ export default function DashboardPelayanan() {
   const ambil = async (a) => {
     const berhasil = await aksi(a, 'call', 'Gagal mengambil antrean.')
     if (berhasil) {
+      // Layar TV yang menampilkan & membacakan nomor (komputer loket tidak ikut bersuara)
       tampilkanDiLayar(a)
-      panggilDenganSuara(a)
     }
   }
 
   // "Panggil Ulang": tampil lagi di layar TV & diumumkan ulang (status tidak berubah)
   const panggilUlang = async (a) => {
     const tampil = await tampilkanDiLayar(a)
-    panggilDenganSuara(a)
     if (tampil) toast.success(`Nomor ${a.nomor_antrean} dipanggil ulang.`)
   }
 
@@ -262,21 +251,18 @@ export default function DashboardPelayanan() {
           <button
             onClick={ubahSuara}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 font-semibold transition ${suaraAktif ? 'border-[#1976d2] text-[#1565c0] bg-blue-50/60 hover:bg-blue-50' : 'border-slate-300 text-slate-600 bg-white hover:bg-slate-50'}`}
-            title="Suara panggilan & bunyi antrean baru"
+            title="Bunyi pemberitahuan saat ada antrean baru"
           >
             {suaraAktif ? <Volume2 size={20} /> : <VolumeX size={20} />} Suara {suaraAktif ? 'Nyala' : 'Mati'}
           </button>
         </div>
       </div>
 
-      {/* Peringatan jika komputer belum punya suara bahasa Indonesia */}
-      {suaraAktif && !suaraIndonesia && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-3 text-sm text-amber-800">
+      {/* Peringatan jika nomor loket belum dipilih: tanpa ini panggilan TIDAK tampil di layar TV */}
+      {!loket && (
+        <div className="bg-red-50 border-2 border-red-200 rounded-xl p-3 flex items-start gap-3 text-sm font-semibold text-red-700">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-          <span>
-            Browser di komputer ini belum memiliki suara berbahasa Indonesia, jadi pengumuman bisa terdengar berlogat asing.
-            Gunakan Google Chrome atau Microsoft Edge versi terbaru dan pastikan komputer terhubung ke internet.
-          </span>
+          <span>Pilih nomor loket dulu di kanan atas (kotak &quot;Pilih Loket&quot;), supaya nomor yang dipanggil tampil di layar TV.</span>
         </div>
       )}
 
@@ -339,9 +325,10 @@ export default function DashboardPelayanan() {
                       <div className="mt-4 flex gap-3 bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-sm text-slate-700">
                         <Volume2 size={22} className="text-[#1565c0] flex-shrink-0" />
                         <div>
-                          {suaraAktif ? 'Diumumkan lewat speaker: ' : 'Panggil secara lisan: '}
-                          <em>&quot;Nomor antrean <strong>{milikSaya.nomor_antrean}</strong>, atas nama <strong>{milikSaya.nama_tampil}</strong>,
+                          {/* Kalimat yang dibacakan layar TV (tanpa nama pengunjung) */}
+                          Diumumkan di layar TV: <em>&quot;Nomor antrean <strong>{milikSaya.nomor_antrean}</strong>,
                           silakan menuju loket {loket || 'pelayanan'}.&quot;</em>
+                          <div className="text-xs text-slate-500 mt-1">Jika layar TV mati, panggil secara lisan.</div>
                           <div className="text-xs text-slate-500 mt-1">Dipanggil pukul {formatJam(milikSaya.waktu_dipanggil)}</div>
                         </div>
                       </div>
