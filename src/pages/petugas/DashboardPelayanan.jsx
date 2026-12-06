@@ -18,8 +18,10 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2,
+  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2, Pencil,
 } from 'lucide-react'
+// Kotak pilihan layanan yang dikelompokkan per jenis (dipakai saat mengubah jenis layanan)
+import PilihLayanan from '../../components/PilihLayanan'
 // Jendela centang syarat yang kurang saat usulan ditolak
 import DialogTolakBerkas from '../../components/DialogTolakBerkas'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
@@ -51,6 +53,12 @@ export default function DashboardPelayanan() {
 
   // Antrean yang sedang saya tangani (dipanggil / dilayani), null jika tidak ada
   const [milikSaya, setMilikSaya] = useState(null)
+  // Daftar jenis layanan (untuk fitur "Ubah jenis layanan")
+  const [layanans, setLayanans] = useState([])
+  // Mode ubah jenis layanan: null = tidak sedang mengubah, selain itu = id layanan pilihan baru
+  const [layananBaru, setLayananBaru] = useState(null)
+  // true = sedang menyimpan perubahan jenis layanan
+  const [simpanLayanan, setSimpanLayanan] = useState(false)
   // Daftar antrean terverifikasi (siap diambil)
   const [daftar, setDaftar] = useState([])
   // Statistik & antrean yang sedang ditangani petugas lain
@@ -101,6 +109,33 @@ export default function DashboardPelayanan() {
       setLoadingAwal(false)
     }
   }, [suaraAktif])
+
+  // Tutup mode "ubah jenis layanan" jika antrean yang dipegang berganti
+  useEffect(() => { setLayananBaru(null) }, [milikSaya?.id])
+
+  // Ambil daftar jenis layanan sekali saat halaman dibuka
+  useEffect(() => {
+    api.get('/layanans').then((res) => setLayanans(res.data || [])).catch(() => {})
+  }, [])
+
+  // Simpan jenis layanan baru untuk antrean yang sedang dipegang
+  // (misal setelah konsultasi ternyata kebutuhan pengunjung berbeda dari yang didaftarkan)
+  const simpanJenisLayanan = async () => {
+    if (!milikSaya || !layananBaru) return
+    // Tidak ada perubahan: cukup tutup mode ubah
+    if (String(layananBaru) === String(milikSaya.layanan_id)) { setLayananBaru(null); return }
+    setSimpanLayanan(true)
+    try {
+      const res = await api.put(`/antreans/${milikSaya.id}/layanan`, { layanan_id: layananBaru })
+      toast.success(res.data?.message || 'Jenis layanan diubah.')
+      setLayananBaru(null)
+      fetchData()
+    } catch (err) {
+      toast.error(pesanError(err, 'Gagal mengubah jenis layanan.'))
+    } finally {
+      setSimpanLayanan(false)
+    }
+  }
 
   // Jalankan fetchData sekarang dan setiap 5 detik
   usePolling(fetchData, REFRESH_INTERVAL)
@@ -305,7 +340,43 @@ export default function DashboardPelayanan() {
                     </div>
                     <div className="text-2xl font-bold text-[#0f1e33] mt-2">{milikSaya.nama_tampil}</div>
                     <div className="text-slate-600">{alamatSingkat(milikSaya)}</div>
-                    <div className="text-slate-600">{milikSaya.layanan?.nama_layanan}</div>
+                    {/* Jenis layanan + tombol "Ubah" (jika setelah konsultasi ternyata layanannya berbeda) */}
+                    {layananBaru === null ? (
+                      <div className="flex items-center justify-center gap-2 text-slate-600">
+                        <span>{milikSaya.layanan?.nama_layanan}</span>
+                        <button
+                          type="button"
+                          onClick={() => setLayananBaru(String(milikSaya.layanan_id))}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-sm font-semibold text-[#1565c0] hover:bg-blue-50"
+                          title="Ubah jenis layanan"
+                        >
+                          <Pencil size={14} /> Ubah
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mx-auto mt-2 max-w-md text-left">
+                        <p className="mb-1.5 text-sm font-semibold text-slate-700">Ubah jenis layanan menjadi:</p>
+                        <PilihLayanan layanans={layanans} value={layananBaru} onChange={setLayananBaru} placeholder="Pilih jenis layanan" />
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setLayananBaru(null)}
+                            disabled={simpanLayanan}
+                            className="rounded-xl border-2 border-slate-200 py-2 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            onClick={simpanJenisLayanan}
+                            disabled={simpanLayanan}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1976d2] py-2 font-semibold text-white hover:bg-[#1565c0] disabled:opacity-50"
+                          >
+                            {simpanLayanan && <Loader2 size={16} className="animate-spin" />} Simpan
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {milikSaya.no_telp_pengunjung && (
                       <div className="mt-1 inline-flex items-center gap-1.5 text-slate-700">
                         <Phone size={16} /> {milikSaya.no_telp_pengunjung}

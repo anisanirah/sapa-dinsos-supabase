@@ -374,6 +374,8 @@ const RUTE = [
   ['PUT',  /^\/antreans\/(\d+)\/tidak-hadir$/,  (m) => rpc('tidak_hadir', { p_id: Number(m[1]) })],
   // Tampilkan panggilan di layar TV ruang tunggu (saat "Ambil" & "Panggil Ulang")
   ['PUT',  /^\/antreans\/(\d+)\/umumkan$/,      (m, b) => rpc('umumkan_panggilan', { p_id: Number(m[1]), p_loket: Number(b?.loket) })],
+  // Petugas pelayanan mengganti jenis layanan antrean yang sedang ia pegang (file SQL 18)
+  ['PUT',  /^\/antreans\/(\d+)\/layanan$/,      (m, b) => rpc('ubah_layanan_antrean', { p_id: Number(m[1]), p_layanan_id: Number(b?.layanan_id) })],
 
   // --- LAYAR ANTREAN (TV ruang tunggu, boleh tanpa login) ---
   ['GET',  /^\/layar$/,                        () => rpc('layar_antrean')],
