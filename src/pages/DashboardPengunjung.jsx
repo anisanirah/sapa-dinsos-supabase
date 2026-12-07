@@ -125,7 +125,8 @@ function DashboardPengunjung() {
   const fetchLayanans = async () => {
     try {
       const res = await api.get('/layanans')
-      setLayanans(res.data)
+      // Layanan "khusus petugas" (misal Disposisi Bidang) tidak ditampilkan ke pengunjung
+      setLayanans((res.data || []).filter((l) => !l.khusus_petugas))
     } catch (err) {
       console.error('Error fetching layanans:', err)
       // Tidak set error agar UI tetap bisa dipakai

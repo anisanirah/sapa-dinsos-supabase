@@ -1,6 +1,6 @@
 // ========================================
 // FILE: petugas/DashboardPelayanan.jsx
-// DESKRIPSI: Dashboard PETUGAS PELAYANAN (4 komputer loket).
+// DESKRIPSI: Dashboard PETUGAS PELAYANAN (satu akun per loket).
 // Sesuai alur:
 //  - Daftar antrean TERVERIFIKASI tampil dengan format "001 - Siti Nurhaliza"
 //  - Klik "Ambil"        : TERVERIFIKASI -> DIPANGGIL (nomor tampil & diumumkan oleh LAYAR TV, tanpa nama)
@@ -73,14 +73,17 @@ export default function DashboardPelayanan() {
   const [suaraAktif, setSuaraAktif] = useState(() => localStorage.getItem('suaraPelayanan') !== 'mati')
   const jumlahSebelumnya = useRef(null)
   // Nomor loket komputer ini (dipakai dalam kalimat panggilan), bisa diubah petugas
-  const [loket, setLoket] = useState(() => ambilNomorLoket(user?.profile?.nama))
+  // Urutan: loket yang ditetapkan di akun (kolom profiles.loket) -> pilihan tersimpan di browser -> angka di nama akun
+  const loketAkun = user?.profile?.loket ? String(user.profile.loket) : ''
+  const [loket, setLoket] = useState(() => loketAkun || ambilNomorLoket(user?.profile?.nama))
   // Antrean yang sedang dibuka di jendela "Tolak usulan" (null = jendela tertutup)
   const [antreanDitolak, setAntreanDitolak] = useState(null)
 
-  // Saat data akun baru termuat, isi nomor loket dari nama akun (misal "Petugas Pelayanan 2" -> 2)
+  // Saat data akun baru termuat: pakai loket akun bila ada, jika tidak dari browser / nama akun
   useEffect(() => {
-    if (!loket) setLoket(ambilNomorLoket(user?.profile?.nama))
-  }, [user, loket])
+    if (loketAkun) setLoket(loketAkun)
+    else if (!loket) setLoket(ambilNomorLoket(user?.profile?.nama))
+  }, [user, loket, loketAkun])
 
 
   // Ambil 3 data sekaligus: antrean milik saya, daftar terverifikasi, dan statistik
@@ -278,7 +281,7 @@ export default function DashboardPelayanan() {
               className="appearance-none rounded-xl border border-slate-200 bg-white pl-5 pr-11 py-2.5 font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
             >
               <option value="">Pilih Loket</option>
-              {[1, 2, 3, 4].map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
+              {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
             </select>
             <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-600" />
           </div>

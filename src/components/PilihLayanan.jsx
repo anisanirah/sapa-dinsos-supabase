@@ -127,7 +127,7 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
         <span className="min-w-0 flex-1">
           {terpilih ? (
             <>
-              {terpilih.kategori && <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-slate-500">{terpilih.kategori}</span>}
+              {terpilih.kategori && normal(terpilih.kategori) !== normal(terpilih.nama_layanan) && <span className="block truncate text-[11px] font-semibold uppercase tracking-wide text-slate-500">{terpilih.kategori}</span>}
               <span className="block truncate font-semibold text-slate-800">{terpilih.nama_layanan}</span>
             </>
           ) : (
@@ -169,10 +169,15 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
 
           <ul ref={daftar} id={idDaftar} role="listbox" className="max-h-80 overflow-y-auto p-2">
             {hasil.length === 0 && <li className="px-3 py-6 text-center text-sm text-slate-500">Layanan tidak ditemukan.</li>}
-            {kelompok.map((g) => (
+            {kelompok.map((g) => {
+              // Jenis yang hanya berisi satu layanan bernama sama (misal "Konsultasi Bansos")
+              // ditampilkan sebagai satu baris saja, tanpa judul & tanpa menjorok
+              const tunggal = g.item.length === 1 && normal(g.item[0].nama_layanan) === normal(g.kategori)
+              const pakaiJudul = adaKategori && !tunggal
+              return (
               <li key={g.kategori || '-'} role="presentation" className="mb-1 last:mb-0">
                 {/* Judul jenis layanan */}
-                {adaKategori && (
+                {pakaiJudul && (
                   <div className="sticky top-0 z-10 bg-white px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-[#1565c0]">
                     {g.kategori || 'Lainnya'}
                     {/* Jumlah sub-layanan di jenis ini */}
@@ -180,7 +185,7 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
                   </div>
                 )}
                 {/* Sub-layanan dibuat menjorok ke dalam + garis tipis di kiri agar kelihatan "anak" dari jenisnya */}
-                <ul role="group" className={adaKategori ? 'ml-4 border-l-2 border-blue-100 pl-2' : ''}>
+                <ul role="group" className={pakaiJudul ? 'ml-4 border-l-2 border-blue-100 pl-2' : ''}>
                   {g.item.map((l) => {
                     urut += 1
                     const i = urut
@@ -196,7 +201,7 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
                         className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5
                           ${aktif ? 'bg-blue-50' : i === sorot ? 'bg-slate-50' : ''}`}
                       >
-                        <span className={`min-w-0 flex-1 truncate ${aktif ? 'font-semibold text-[#0d5bc4]' : 'text-slate-800'}`}>{l.nama_layanan}</span>
+                        <span className={`min-w-0 flex-1 leading-snug ${aktif ? 'font-semibold text-[#0d5bc4]' : 'text-slate-800'}`}>{l.nama_layanan}</span>
                         {/* Kode layanan sebagai lencana kecil */}
                         {l.kode && <span className="flex-shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{l.kode}</span>}
                         {aktif && <Check size={17} className="flex-shrink-0 text-[#0d5bc4]" />}
@@ -205,7 +210,8 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
                   })}
                 </ul>
               </li>
-            ))}
+              )
+            })}
           </ul>
         </div>
       )}

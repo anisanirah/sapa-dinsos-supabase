@@ -19,7 +19,7 @@ import {
   Users,         // Tunggu dipanggil
   CheckCircle2,  // Selesai dilayani
   UserPlus,      // Daftar langsung
-  Printer,       // Cetak tiket
+  IdCard,        // Kartu nomor antrean
   ShieldAlert,   // Barcode ditolak
   XCircle,       // Membatalkan antrean
   BarChart3,     // Rekap layanan
@@ -50,9 +50,9 @@ const PANDUAN = {
     judul: 'Panduan untuk Petugas Pendaftaran',
     deskripsi: 'Ikuti langkah berikut sesuai urutan.',
     langkah: [
-      [QrCode, 'Pengunjung Daftar Online', 'Buka menu "Scan Barcode", lalu scan QR Code di HP pengunjung dengan kamera atau alat scanner. Jika valid, status menjadi "Terverifikasi" dan otomatis muncul di 4 komputer pelayanan.'],
-      [UserPlus, 'Pengunjung Datang Langsung', 'Di Dashboard, isi form "Daftar Langsung" (nama, nomor HP bila ada, layanan). Sistem membuat nomor antrean + barcode.'],
-      [Printer, 'Cetak / Verifikasi Tiket', 'Setelah daftar langsung, pilih ukuran tiket (Struk 58 mm atau Kertas A4), lalu klik "Verifikasi & Cetak Tiket": antrean langsung masuk ke petugas pelayanan dan tiket tercetak untuk pengunjung.'],
+      [QrCode, 'Pengunjung Daftar Online', 'Buka menu "Scan Barcode", lalu scan QR Code di HP pengunjung dengan kamera atau alat scanner. Jika valid, status menjadi "Terverifikasi" dan otomatis muncul di semua komputer pelayanan.'],
+      [UserPlus, 'Pengunjung Datang Langsung', 'Di Dashboard, isi form "Daftar Langsung" (nama, nomor HP bila ada, layanan), lalu klik "Buat Nomor Antrean". Nomor langsung masuk ke antrean petugas pelayanan.'],
+      [IdCard, 'Berikan Kartu Nomor', 'Ambil kartu nomor yang SAMA dengan nomor yang tampil di layar (misal 005), lalu berikan kepada pengunjung. Kartu dikumpulkan kembali setelah pengunjung selesai dilayani.'],
       [ShieldAlert, 'Barcode Ditolak', 'Jika barcode tidak valid atau kedaluwarsa, minta pengunjung mendaftar ulang (online atau langsung).'],
       [XCircle, 'Membatalkan Antrean', 'Antrean yang salah input atau pengunjungnya pulang sebelum dipanggil dapat dibatalkan dari tabel di Dashboard.'],
       [BarChart3, 'Rekap Layanan', 'Buka menu "Rekap Layanan" untuk melihat jumlah permohonan per jenis layanan, hari ini atau per bulan. Klik "Unduh PDF" untuk laporan resmi berkop surat yang hanya berisi usulan diterima. Klik kartu "Ditolak" untuk melihat daftar usulan ditolak beserta alasannya.'],

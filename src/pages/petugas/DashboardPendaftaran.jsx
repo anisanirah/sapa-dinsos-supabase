@@ -3,7 +3,9 @@
 // DESKRIPSI: Dashboard PETUGAS PENDAFTARAN (meja pendaftaran).
 // Sesuai alur:
 //  1. Pengunjung online  -> petugas SCAN BARCODE -> status TERVERIFIKASI
-//  2. Pengunjung langsung -> petugas input data -> dapat nomor + barcode -> cetak tiket -> verifikasi
+//  2. Pengunjung langsung -> petugas input data -> nomor dibuat & LANGSUNG terverifikasi
+//     -> petugas memberikan KARTU NOMOR (kartu cetak 001-100) yang sama dengan nomor di sistem.
+//     (Fitur cetak tiket dihapus atas masukan Kabid saat uji coba 7 Desember 2026.)
 //  3. Antrean yang salah input / pengunjung pulang -> dibatalkan
 // Data diperbarui otomatis setiap 10 detik.
 // ========================================
@@ -14,10 +16,8 @@ import { useNavigate } from 'react-router-dom'
 import {
   // Ikon-ikon dari lucide-react
   UsersRound, Clock3, CheckCircle2, ShieldCheck, QrCode, ArrowRight,
-  UserPlus, Printer, X, XCircle, Loader2, Search,
+  UserPlus, X, XCircle, Loader2, Search, IdCard,
 } from 'lucide-react'
-// QR Code dengan logo DINSOS di tengah
-import QrDinsos from '../../components/QrDinsos'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../../lib/api'
 // Fungsi bantu format jam, pesan error, dan alamat singkat
@@ -32,10 +32,8 @@ import { useToast } from '../../components/ToastProvider'
 import { useDialog } from '../../components/DialogProvider'
 import {
   // Komponen kecil bersama untuk dashboard petugas
-  BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, TiketCetak, usePolling,
+  BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling,
 } from './komponen'
-// Tiket ukuran struk (printer thermal 58 mm)
-import TiketStruk from '../../components/TiketStruk'
 // Kotak pilihan layanan yang dikelompokkan per jenis
 import PilihLayanan from '../../components/PilihLayanan'
 // Gaya tampilan dashboard petugas
@@ -67,17 +65,8 @@ export default function DashboardPendaftaran() {
   const [errorForm, setErrorForm] = useState('')
   const [errorKolom, setErrorKolom] = useState({})
 
-  // Tiket yang baru dibuat / dipilih untuk dicetak (modal)
+  // Antrean yang baru dibuat / dipilih (jendela "Berikan kartu nomor")
   const [tiket, setTiket] = useState(null)
-  // Ukuran tiket yang dicetak: 'struk' (printer thermal 58 mm) atau 'a4' (printer biasa).
-  // Pilihan disimpan di browser agar tidak perlu memilih ulang setiap hari.
-  const [ukuranCetak, setUkuranCetak] = useState(() => {
-    try { return localStorage.getItem('sapa_ukuran_cetak') || 'a4' } catch { return 'a4' }
-  })
-  const gantiUkuranCetak = (u) => {
-    setUkuranCetak(u)
-    try { localStorage.setItem('sapa_ukuran_cetak', u) } catch { /* abaikan */ }
-  }
   const [memverifikasi, setMemverifikasi] = useState(false)
 
   // Filter tabel
@@ -110,7 +99,8 @@ export default function DashboardPendaftaran() {
     if (layanans.length) return
     try {
       const res = await api.get('/layanans')
-      setLayanans(res.data || [])
+      // Layanan "khusus petugas pelayanan" (misal Disposisi Bidang) tidak dipilih di meja pendaftaran
+      setLayanans((res.data || []).filter((l) => !l.khusus_petugas))
     } catch { /* dicoba lagi pada putaran berikutnya */ }
   }, 60000)
 
@@ -123,10 +113,19 @@ export default function DashboardPendaftaran() {
     setMenyimpan(true)
     try {
       const res = await api.post('/antreans/langsung', form)
-      // Tampilkan modal tiket berisi nomor + barcode
-      setTiket(res.data.antrean)
+      let antrean = res.data.antrean
       setForm(FORM_KOSONG)
-      toast.success(`Nomor ${res.data.antrean.nomor_antrean} berhasil dibuat.`)
+      // Pengunjung sudah di depan petugas -> langsung diverifikasi (masuk antrean pelayanan)
+      try {
+        const ver = await api.post('/antreans/verify-qr', { qr_data: antrean.kode_barcode })
+        antrean = { ...antrean, ...ver.data.antrean, layanan: ver.data.antrean.layanan || antrean.layanan }
+        toast.success(`Nomor ${antrean.nomor_antrean} masuk ke antrean pelayanan.`)
+      } catch {
+        // Jika verifikasi otomatis gagal, petugas bisa menekan tombol "Verifikasi" di jendela nomor
+        toast.success(`Nomor ${antrean.nomor_antrean} berhasil dibuat. Silakan verifikasi.`)
+      }
+      // Tampilkan jendela nomor (petugas memberikan kartu nomor yang sama)
+      setTiket(antrean)
       fetchData()
     } catch (err) {
       setErrorForm(pesanError(err, 'Gagal menyimpan pendaftaran.'))
@@ -137,24 +136,13 @@ export default function DashboardPendaftaran() {
     }
   }
 
-  // Cetak tiket (yang tampil saat print hanya <TiketCetak/> atau <TiketStruk/>)
-  const cetak = () => window.print()
-
-  // Pengunjung langsung sudah ada di tempat -> verifikasi dengan barcode tiketnya
-  // Pengunjung langsung sudah di tempat: verifikasi pakai barcode tiketnya (POST /api/antreans/verify-qr)
-  // denganCetak = true -> setelah terverifikasi, tiket langsung dicetak (satu klik untuk petugas)
-  const verifikasiSekarang = async (denganCetak = false) => {
+  // Pengunjung langsung yang masih "menunggu" -> verifikasi (POST /api/antreans/verify-qr)
+  const verifikasiSekarang = async () => {
     if (!tiket?.kode_barcode) return
     setMemverifikasi(true)
     try {
       const res = await api.post('/antreans/verify-qr', { qr_data: tiket.kode_barcode })
       toast.success(`${res.data.antrean.nomor_antrean} terverifikasi dan masuk ke daftar petugas pelayanan.`)
-      if (denganCetak) {
-        // Perbarui tiket (status terverifikasi), tunggu tampilan siap, lalu cetak
-        setTiket({ ...tiket, ...res.data.antrean, layanan: res.data.antrean.layanan || tiket.layanan })
-        await new Promise((r) => setTimeout(r, 150))
-        window.print()
-      }
       setTiket(null)
       fetchData()
     } catch (err) {
@@ -361,10 +349,10 @@ export default function DashboardPendaftaran() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        {/* Tiket pendaftar langsung bisa dicetak ulang (dan diverifikasi jika belum) dari sini */}
-                        {a.jenis_pendaftaran === 'langsung' && a.kode_barcode && ['menunggu', 'terverifikasi'].includes(a.status) && (
-                          <button onClick={() => setTiket(a)} className="px-3 py-1.5 rounded-lg bg-blue-50 text-[#1976d2] hover:bg-blue-100 font-medium inline-flex items-center gap-1">
-                            <Printer size={14} /> Tiket
+                        {/* Pendaftar langsung yang belum terverifikasi bisa diverifikasi dari sini */}
+                        {a.jenis_pendaftaran === 'langsung' && a.kode_barcode && a.status === 'menunggu' && (
+                          <button onClick={() => setTiket(a)} className="px-3 py-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 font-medium inline-flex items-center gap-1">
+                            <ShieldCheck size={14} /> Verifikasi
                           </button>
                         )}
                         {['menunggu', 'terverifikasi'].includes(a.status) && (
@@ -382,71 +370,49 @@ export default function DashboardPendaftaran() {
         )}
       </div>
 
-      {/* --- MODAL TIKET (setelah daftar langsung / klik "Tiket") --- */}
+      {/* --- JENDELA NOMOR (setelah daftar langsung / klik "Verifikasi") --- */}
+      {/* Tanpa cetak: petugas memberikan kartu nomor yang SAMA dengan nomor di sistem */}
       {tiket && (
         <div className="fixed inset-0 bg-black/50 z-[1100] flex items-center justify-center p-4" onClick={() => setTiket(null)}>
           <div className="bg-white rounded-2xl w-full max-w-sm p-6 relative" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setTiket(null)} className="absolute right-4 top-4 text-gray-400 hover:text-gray-600"><X size={20} /></button>
+            <button onClick={() => setTiket(null)} className="absolute right-4 top-4 text-gray-400 hover:text-gray-600" aria-label="Tutup"><X size={20} /></button>
             <div className="text-center">
               <p className="text-sm text-gray-500">Nomor Antrean</p>
-              <p className="text-5xl font-extrabold text-[#1976d2]">{tiket.nomor_antrean}</p>
-              <p className="font-semibold text-gray-800 mt-1">{tiket.nama_pengunjung || tiket.nama_tampil}</p>
+              <p className="text-6xl font-extrabold text-[#1976d2] tabular-nums">{tiket.nomor_antrean}</p>
+              <p className="font-semibold text-gray-800 mt-2">{tiket.nama_pengunjung || tiket.nama_tampil}</p>
               <p className="text-sm text-gray-500">{alamatSingkat(tiket)}</p>
               <p className="text-sm text-gray-500">{tiket.layanan?.nama_layanan}</p>
-              <div className="my-4 inline-block p-2 bg-white border rounded-lg">
-                <QrDinsos nilai={tiket.kode_barcode} ukuran={170} />
-              </div>
-              <p className="font-mono text-xs text-gray-400 break-all">{tiket.kode_barcode}</p>
             </div>
-            {/* Pilihan ukuran cetak: struk (printer thermal 58 mm) atau A4 (printer biasa) */}
-            <div className="mt-5 flex items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-              {[['struk', 'Struk 58 mm'], ['a4', 'Kertas A4']].map(([nilai, label]) => (
-                <button
-                  key={nilai}
-                  type="button"
-                  onClick={() => gantiUkuranCetak(nilai)}
-                  className={`flex-1 rounded-lg py-1.5 transition ${ukuranCetak === nilai ? 'bg-white text-[#1565c0] shadow' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  {label}
-                </button>
-              ))}
+
+            {/* Pengingat: berikan kartu nomor yang sama */}
+            <div className="mt-5 flex items-center gap-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">
+              <IdCard size={22} className="shrink-0 text-amber-600" />
+              <span>Berikan <strong>kartu nomor {tiket.nomor_antrean}</strong> kepada pengunjung.</span>
             </div>
 
             {tiket.status === 'menunggu' ? (
-              <>
-                {/* Tombol utama: verifikasi + cetak sekaligus (pengunjung sudah di tempat) */}
-                <button
-                  onClick={() => verifikasiSekarang(true)}
-                  disabled={memverifikasi}
-                  className="mt-3 w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold inline-flex items-center justify-center gap-2 shadow-md shadow-green-200 disabled:opacity-50"
-                >
-                  {memverifikasi ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />} Verifikasi &amp; Cetak Tiket
-                </button>
-                {/* Pilihan lain bila diperlukan */}
-                <div className="grid grid-cols-2 gap-2 mt-2">
-                  <button onClick={cetak} className="py-2 rounded-lg border-2 border-slate-200 text-slate-600 text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50">
-                    <Printer size={15} /> Cetak saja
-                  </button>
-                  <button onClick={() => verifikasiSekarang(false)} disabled={memverifikasi} className="py-2 rounded-lg border-2 border-slate-200 text-slate-600 text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-slate-50 disabled:opacity-50">
-                    <ShieldCheck size={15} /> Verifikasi saja
-                  </button>
-                </div>
-                <p className="text-xs text-gray-500 mt-3 text-center">
-                  Pengunjung sudah di tempat? Klik <strong>Verifikasi &amp; Cetak Tiket</strong>: antrean langsung masuk ke petugas pelayanan dan tiket tercetak.
-                </p>
-              </>
-            ) : (
-              // Sudah terverifikasi: cukup cetak ulang tiket
-              <button onClick={cetak} className="mt-3 w-full py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold inline-flex items-center justify-center gap-2">
-                <Printer size={18} /> Cetak Ulang Tiket
+              // Belum terverifikasi: verifikasi agar masuk ke daftar petugas pelayanan
+              <button
+                onClick={verifikasiSekarang}
+                disabled={memverifikasi}
+                className="mt-3 w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold inline-flex items-center justify-center gap-2 shadow-md shadow-green-200 disabled:opacity-50"
+              >
+                {memverifikasi ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />} Verifikasi
               </button>
+            ) : (
+              // Sudah terverifikasi: tinggal tutup
+              <>
+                <p className="mt-3 text-center text-sm font-semibold text-green-700 inline-flex w-full items-center justify-center gap-1.5">
+                  <ShieldCheck size={16} /> Sudah masuk antrean pelayanan
+                </p>
+                <button onClick={() => setTiket(null)} className="mt-3 w-full py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold">
+                  Selesai
+                </button>
+              </>
             )}
           </div>
         </div>
       )}
-
-      {/* Isi yang dicetak printer (tersembunyi di layar), sesuai ukuran yang dipilih */}
-      {ukuranCetak === 'struk' ? <TiketStruk antrean={tiket} /> : <TiketCetak antrean={tiket} />}
     </div>
   )
 }

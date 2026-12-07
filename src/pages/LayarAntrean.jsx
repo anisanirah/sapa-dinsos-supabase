@@ -3,7 +3,8 @@
 // DESKRIPSI: Halaman LAYAR ANTREAN untuk TV di ruang tunggu (alamat: /layar).
 // - Bisa dibuka TANPA LOGIN (cukup ketik alamatnya di browser TV/komputer)
 // - Menampilkan nomor yang sedang dipanggil + loket tujuan (huruf sangat besar)
-// - Menampilkan isi 4 loket, panggilan sebelumnya, dan jumlah antrean menunggu
+// - Menampilkan isi semua loket (beserta nama petugas), panggilan sebelumnya, dan jumlah antrean menunggu
+// - Isi diberi jarak aman dari tepi TV (overscan); atur dengan tombol keyboard [ dan ]
 // - Mengumumkan panggilan lewat speaker TV (ding-dong + suara)
 // - Data diperbarui otomatis setiap 3 detik dari fungsi layar_antrean()
 // Demi privasi, nama pengunjung TIDAK ditampilkan, hanya nomor & loket.
@@ -41,6 +42,8 @@ const WARNA_LOKET = [
   { tua: '#059669', muda: '#e3f8ef', garis: '#86dcb8' }, // Loket 2: hijau
   { tua: '#ea580c', muda: '#fff0e5', garis: '#fdba8c' }, // Loket 3: oranye
   { tua: '#7c3aed', muda: '#f1eaff', garis: '#c4b0f9' }, // Loket 4: ungu
+  { tua: '#db2777', muda: '#fde7f1', garis: '#f5a3c7' }, // Loket 5: merah muda
+  { tua: '#0891b2', muda: '#e0f6fb', garis: '#8ad7e8' }, // Loket 6: biru toska
 ]
 // Ambil warna sesuai nomor loket (bila loket kosong pakai biru)
 const warnaLoket = (n) => WARNA_LOKET[((Number(n) || 1) - 1) % WARNA_LOKET.length]
@@ -79,6 +82,11 @@ export default function LayarAntrean() {
   const [sorot, setSorot] = useState(null)
   // Panggilan yang sedang tampil besar di tengah layar (pop-up), null = tidak ada
   const [popup, setPopup] = useState(null)
+  // Jarak aman dari tepi layar (persen). Banyak TV memotong sedikit gambar di pinggir ("overscan"),
+  // jadi isi halaman diberi jarak. Bisa diatur dengan tombol keyboard [ dan ] lalu tersimpan di browser.
+  const [tepi, setTepi] = useState(() => {
+    try { const t = Number(localStorage.getItem('sapa_layar_tepi')); return Number.isFinite(t) && localStorage.getItem('sapa_layar_tepi') !== null ? t : 3 } catch { return 3 }
+  })
 
   // Catatan panggilan yang sudah pernah dilihat (agar tidak diumumkan dua kali)
   const sudahDilihat = useRef(null)
@@ -165,6 +173,20 @@ export default function LayarAntrean() {
     return () => clearTimeout(t)
   }, [popup])
 
+  // Tombol [ = jarak tepi dikurangi, ] = ditambah (0–8%), disimpan di browser ini
+  useEffect(() => {
+    const tekan = (e) => {
+      if (e.key !== '[' && e.key !== ']') return
+      setTepi((t) => {
+        const baru = Math.min(8, Math.max(0, t + (e.key === ']' ? 0.5 : -0.5)))
+        try { localStorage.setItem('sapa_layar_tepi', String(baru)) } catch { /* abaikan */ }
+        return baru
+      })
+    }
+    window.addEventListener('keydown', tekan)
+    return () => window.removeEventListener('keydown', tekan)
+  }, [])
+
   // Pantau perubahan mode layar penuh (misal ditutup dengan tombol Esc)
   useEffect(() => {
     const ubah = () => setLayarPenuh(Boolean(document.fullscreenElement))
@@ -211,9 +233,15 @@ export default function LayarAntrean() {
   // Warna loket untuk panggilan utama & pop-up
   const wUtama = warnaLoket(utama?.loket)
   const wPopup = warnaLoket(popup?.loket)
+  // Daftar loket dari server (jumlahnya mengikuti akun petugas); cadangan: 4 loket kosong
+  const daftarLoket = data?.loket || [1, 2, 3, 4].map((n) => ({ loket: n }))
+  // Nama petugas di setiap loket (untuk pop-up panggilan)
+  const namaPetugas = (n) => daftarLoket.find((l) => String(l.loket) === String(n))?.petugas
 
   return (
-    <div className="grain-halus layar-antrean min-h-screen lg:h-screen w-full flex flex-col bg-[#eef4fc] text-[#0f1e33] overflow-hidden select-none">
+    // Pembungkus luar: memberi jarak aman dari tepi TV (lihat "tepi" di atas)
+    <div className="min-h-screen lg:h-screen w-full bg-[#dfe9f7] overflow-hidden" style={{ padding: `${tepi}vh ${tepi}vw` }}>
+    <div className="grain-halus layar-antrean h-full w-full flex flex-col bg-[#eef4fc] text-[#0f1e33] overflow-hidden select-none rounded-[1.2vw] shadow-xl">
       {/* Animasi kedip & teks berjalan (khusus halaman ini) */}
       <style>{`
         @keyframes layarKedip { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -263,10 +291,10 @@ export default function LayarAntrean() {
       </header>
 
       {/* ===== BAGIAN TENGAH ===== */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-[1.5vw] px-[2vw] py-[1.5vw] min-h-0">
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-[1.5vw] px-[2vw] py-[1.2vw] min-h-0">
         {/* --- Kartu besar: nomor yang sedang dipanggil --- */}
         <section
-          className={`grain relative rounded-[2vw] bg-gradient-to-br from-[#0d5bc4] to-[#2f86e6] text-white flex flex-col items-center justify-center text-center p-[3vw] shadow-xl overflow-hidden ${sedangSorot ? 'layar-kedip' : ''}`}
+          className={`grain relative rounded-[2vw] bg-gradient-to-br from-[#0d5bc4] to-[#2f86e6] text-white flex flex-col items-center justify-center text-center p-[2vh_2vw] shadow-xl overflow-hidden ${sedangSorot ? 'layar-kedip' : ''}`}
         >
           {/* Hiasan lingkaran samar */}
           <span className="absolute -right-[8vw] -bottom-[10vw] w-[30vw] h-[30vw] rounded-full bg-white/10" aria-hidden="true" />
@@ -275,12 +303,12 @@ export default function LayarAntrean() {
           <p className="relative font-bold tracking-[0.2em] text-[clamp(14px,min(1.8vw,3vh),34px)] opacity-90">NOMOR ANTREAN</p>
           {utama ? (
             <>
-              <p className="relative font-black leading-none my-[1vh] text-[clamp(64px,min(13vw,21vh),260px)] tabular-nums">{utama.nomor}</p>
+              <p className="relative font-black leading-none my-[0.5vh] text-[clamp(56px,min(11vw,17vh),240px)] tabular-nums">{utama.nomor}</p>
               <p className="relative text-[clamp(14px,min(1.8vw,3vh),34px)] font-semibold opacity-90">SILAKAN MENUJU</p>
-              <p className="relative mt-[1vh] rounded-full bg-white font-black px-[3vw] py-[0.6vh] text-[clamp(26px,min(4.5vw,7.5vh),84px)]" style={{ color: wUtama.tua, boxShadow: `inset 0 0 0 0.5vh ${wUtama.garis}` }}>
+              <p className="relative mt-[1vh] rounded-full bg-white font-black px-[3vw] py-[0.4vh] text-[clamp(24px,min(4vw,6vh),76px)]" style={{ color: wUtama.tua, boxShadow: `inset 0 0 0 0.5vh ${wUtama.garis}` }}>
                 LOKET {utama.loket ?? '-'}
               </p>
-              <p className="relative mt-[1.5vh] text-[clamp(14px,min(1.6vw,2.8vh),30px)] opacity-90">{utama.layanan}</p>
+              <p className="relative mt-[1vh] text-[clamp(13px,min(1.5vw,2.6vh),28px)] opacity-90">{utama.layanan}</p>
             </>
           ) : (
             <>
@@ -328,9 +356,9 @@ export default function LayarAntrean() {
         </section>
       </main>
 
-      {/* ===== DERETAN 4 LOKET ===== */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-[1.5vw] px-[2vw] pb-[1.5vw]">
-        {(data?.loket || [1, 2, 3, 4].map((n) => ({ loket: n }))).map((l) => {
+      {/* ===== DERETAN LOKET (jumlah kolom mengikuti jumlah loket) ===== */}
+      <section className="grid gap-[1.2vw] px-[2vw] pb-[1.5vw]" style={{ gridTemplateColumns: `repeat(${daftarLoket.length}, minmax(0, 1fr))` }}>
+        {daftarLoket.map((l) => {
           const aktif = Boolean(l.nomor)
           // Warna khas loket ini
           const w = warnaLoket(l.loket)
@@ -341,11 +369,15 @@ export default function LayarAntrean() {
               style={{ background: aktif ? '#fff' : 'rgba(255,255,255,.6)', borderColor: aktif ? w.garis : 'transparent' }}
             >
               {/* Pita warna loket di bagian atas kartu */}
-              <p className="font-extrabold text-white py-[0.4vh] text-[clamp(14px,min(1.7vw,3vh),32px)]" style={{ background: w.tua, opacity: aktif ? 1 : 0.75 }}>LOKET {l.loket}</p>
-              <p className={`pt-[0.6vh] font-black tabular-nums leading-tight text-[clamp(28px,min(4vw,6.5vh),76px)] ${aktif ? 'text-[#0f1e33]' : 'text-slate-300'}`}>
+              <div className="text-white py-[0.4vh] leading-tight" style={{ background: w.tua, opacity: aktif ? 1 : 0.75 }}>
+                <p className="font-extrabold text-[clamp(14px,min(1.6vw,2.8vh),30px)]">LOKET {l.loket}</p>
+                {/* Nama petugas yang bertugas di loket ini (permintaan Kabid) */}
+                {l.petugas && <p className="font-semibold opacity-95 truncate px-[0.5vw] text-[clamp(11px,min(1.1vw,2vh),22px)]">{l.petugas}</p>}
+              </div>
+              <p className={`pt-[0.3vh] font-black tabular-nums leading-tight text-[clamp(24px,min(3.4vw,5.5vh),68px)] ${aktif ? 'text-[#0f1e33]' : 'text-slate-300'}`}>
                 {l.nomor || '—'}
               </p>
-              <p className={`pb-[0.8vh] font-semibold text-[clamp(11px,1.1vw,20px)] ${aktif ? 'text-emerald-600' : 'text-slate-400'}`}>
+              <p className={`pb-[0.6vh] font-semibold text-[clamp(11px,min(1.1vw,2vh),20px)] ${aktif ? 'text-emerald-600' : 'text-slate-400'}`}>
                 {aktif ? LABEL_STATUS[l.status] || '' : 'Tersedia'}
               </p>
             </div>
@@ -384,6 +416,10 @@ export default function LayarAntrean() {
             <p className="mx-auto mt-[1vh] mb-[3.5vh] inline-block rounded-full px-[4vw] py-[0.8vh] font-black text-white text-[clamp(32px,min(6vw,10vh),120px)]" style={{ background: wPopup.tua }}>
               LOKET {popup.loket ?? '-'}
             </p>
+            {/* Nama petugas loket tujuan */}
+            {namaPetugas(popup.loket) && (
+              <p className="-mt-[2.5vh] mb-[3.5vh] font-semibold text-slate-600 text-[clamp(16px,min(2.2vw,3.6vh),40px)]">Petugas: {namaPetugas(popup.loket)}</p>
+            )}
             {/* Garis waktu: memendek sampai pop-up hilang */}
             <div className="absolute inset-x-0 bottom-0 h-[0.8vh]" style={{ background: wPopup.muda }}>
               <div className="pop-garis h-full" style={{ background: wPopup.tua }} />
@@ -454,6 +490,7 @@ export default function LayarAntrean() {
           </div>
         </div>
       )}
+    </div>
     </div>
   )
 }
