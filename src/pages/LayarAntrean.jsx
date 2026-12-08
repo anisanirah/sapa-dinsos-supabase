@@ -3,7 +3,7 @@
 // DESKRIPSI: Halaman LAYAR ANTREAN untuk TV di ruang tunggu (alamat: /layar).
 // - Bisa dibuka TANPA LOGIN (cukup ketik alamatnya di browser TV/komputer)
 // - Menampilkan nomor yang sedang dipanggil + loket tujuan (huruf sangat besar)
-// - Menampilkan isi semua loket (beserta nama petugas), panggilan sebelumnya, dan jumlah antrean menunggu
+// - Menampilkan isi semua loket, panggilan sebelumnya, dan jumlah antrean menunggu
 // - Isi diberi jarak aman dari tepi TV (overscan); atur dengan tombol keyboard [ dan ]
 // - Mengumumkan panggilan lewat speaker TV (ding-dong + suara)
 // - Data diperbarui otomatis setiap 3 detik dari fungsi layar_antrean()
@@ -235,8 +235,6 @@ export default function LayarAntrean() {
   const wPopup = warnaLoket(popup?.loket)
   // Daftar loket dari server (jumlahnya mengikuti akun petugas); cadangan: 4 loket kosong
   const daftarLoket = data?.loket || [1, 2, 3, 4].map((n) => ({ loket: n }))
-  // Nama petugas di setiap loket (untuk pop-up panggilan)
-  const namaPetugas = (n) => daftarLoket.find((l) => String(l.loket) === String(n))?.petugas
 
   return (
     // Pembungkus luar: memberi jarak aman dari tepi TV (lihat "tepi" di atas)
@@ -371,8 +369,8 @@ export default function LayarAntrean() {
               {/* Pita warna loket di bagian atas kartu */}
               <div className="text-white py-[0.4vh] leading-tight" style={{ background: w.tua, opacity: aktif ? 1 : 0.75 }}>
                 <p className="font-extrabold text-[clamp(14px,min(1.6vw,2.8vh),30px)]">LOKET {l.loket}</p>
-                {/* Nama petugas yang bertugas di loket ini (permintaan Kabid) */}
-                {l.petugas && <p className="font-semibold opacity-95 truncate px-[0.5vw] text-[clamp(11px,min(1.1vw,2vh),22px)]">{l.petugas}</p>}
+                {/* Nama petugas sengaja TIDAK ditampilkan (keputusan Dinsos, 8 Des 2026). Untuk menampilkan lagi:
+                    {l.petugas && <p className="...">{l.petugas}</p>} */}
               </div>
               <p className={`pt-[0.3vh] font-black tabular-nums leading-tight text-[clamp(24px,min(3.4vw,5.5vh),68px)] ${aktif ? 'text-[#0f1e33]' : 'text-slate-300'}`}>
                 {l.nomor || '—'}
@@ -416,10 +414,7 @@ export default function LayarAntrean() {
             <p className="mx-auto mt-[1vh] mb-[3.5vh] inline-block rounded-full px-[4vw] py-[0.8vh] font-black text-white text-[clamp(32px,min(6vw,10vh),120px)]" style={{ background: wPopup.tua }}>
               LOKET {popup.loket ?? '-'}
             </p>
-            {/* Nama petugas loket tujuan */}
-            {namaPetugas(popup.loket) && (
-              <p className="-mt-[2.5vh] mb-[3.5vh] font-semibold text-slate-600 text-[clamp(16px,min(2.2vw,3.6vh),40px)]">Petugas: {namaPetugas(popup.loket)}</p>
-            )}
+            {/* Nama petugas tidak ditampilkan di pop-up (keputusan Dinsos, 8 Des 2026) */}
             {/* Garis waktu: memendek sampai pop-up hilang */}
             <div className="absolute inset-x-0 bottom-0 h-[0.8vh]" style={{ background: wPopup.muda }}>
               <div className="pop-garis h-full" style={{ background: wPopup.tua }} />
