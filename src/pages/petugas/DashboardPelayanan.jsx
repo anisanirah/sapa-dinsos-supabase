@@ -45,6 +45,9 @@ import { ambilNomorLoket, simpanNomorLoket } from '../../lib/suara'
 const REFRESH_INTERVAL = 5000
 
 // Komponen Dashboard Petugas Pelayanan
+// Jumlah loket pelayanan di Dinsos (sesuai data dari Teh Yosi: Loket 1–5)
+const JUMLAH_LOKET = 5
+
 export default function DashboardPelayanan() {
   const toast = useToast()
   // Fungsi untuk menampilkan jendela konfirmasi
@@ -281,7 +284,8 @@ export default function DashboardPelayanan() {
               className="appearance-none rounded-xl border border-slate-200 bg-white pl-5 pr-11 py-2.5 font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
             >
               <option value="">Pilih Loket</option>
-              {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
+              {/* Jumlah loket di Dinsos: 5 (ubah JUMLAH_LOKET di atas bila bertambah/berkurang) */}
+              {Array.from({ length: JUMLAH_LOKET }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
             </select>
             <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-600" />
           </div>
