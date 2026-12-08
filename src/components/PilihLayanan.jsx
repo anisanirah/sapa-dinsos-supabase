@@ -95,12 +95,16 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
       const bawah = window.innerHeight - r.bottom - jarak - 12
       const atas = r.top - jarak - 12
       const keAtas = bawah < 280 && atas > bawah
+      // Skala tampilan di layar besar (variabel --skala di index.css). Panel ikut diperbesar,
+      // jadi semua ukuran/posisi dibagi skala agar letaknya tetap pas di bawah/atas kotak.
+      const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--skala')) || 1
       setPosisi({
-        left: r.left,
-        width: r.width,
-        top: keAtas ? undefined : r.bottom + jarak,
-        bottom: keAtas ? window.innerHeight - r.top + jarak : undefined,
-        tinggiMaks: Math.max(160, Math.min(440, keAtas ? atas : bawah)),
+        skala: k,
+        left: r.left / k,
+        width: r.width / k,
+        top: keAtas ? undefined : (r.bottom + jarak) / k,
+        bottom: keAtas ? (window.innerHeight - r.top + jarak) / k : undefined,
+        tinggiMaks: Math.max(160, Math.min(440, (keAtas ? atas : bawah) / k)),
       })
     }
     hitung()
@@ -184,7 +188,7 @@ export default function PilihLayanan({ layanans = [], value, onChange, placehold
       {terbuka && posisi && createPortal(
         <div
           ref={panel}
-          style={{ position: 'fixed', left: posisi.left, width: posisi.width, top: posisi.top, bottom: posisi.bottom, zIndex: 1300 }}
+          style={{ position: 'fixed', left: posisi.left, width: posisi.width, top: posisi.top, bottom: posisi.bottom, zIndex: 1300, zoom: posisi.skala }}
           className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
         >
           {/* Kolom cari */}

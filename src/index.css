@@ -16,17 +16,34 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ==========================================================================
+   SKALA OTOMATIS untuk layar besar (PC/monitor)
+   Di monitor lebar (misal 1920 px dengan skala Windows 100%), tampilan terlihat kecil
+   dan banyak ruang kosong. Variabel --skala memperbesar seluruh tampilan aplikasi
+   (TopBar, menu, isi halaman) sesuai lebar layar, supaya terasa sama dengan di laptop.
+   Laptop (lebar sekitar 1280–1440 px) tetap 1 (tidak diperbesar).
+   Layar Antrean TV (/layar) tidak ikut, karena sudah menyesuaikan ukuran layarnya sendiri.
+   ========================================================================== */
+:root { --skala: 1; }
+@media (min-width: 1500px) { :root { --skala: 1.1; } }
+@media (min-width: 1700px) { :root { --skala: 1.2; } }
+@media (min-width: 1900px) { :root { --skala: 1.3; } }
+@media (min-width: 2300px) { :root { --skala: 1.45; } }
+@media (min-width: 2500px) { :root { --skala: 1.6; } }
+
 /* App Layout */
 .app-layout {
-  min-height: 100vh;
+  /* Tinggi layar dibagi skala agar tidak kelebihan setelah diperbesar */
+  min-height: calc(100vh / var(--skala));
   display: flex;
   flex-direction: column;
+  zoom: var(--skala);
 }
 
 .app-body {
   display: flex;
   flex: 1;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh / var(--skala) - 64px);
 }
 
 .app-content {
@@ -97,9 +114,9 @@ body {
 LAYOUT APLIKASI
 ======================================== */
 
-/* Container utama aplikasi */
+/* Container utama aplikasi (tinggi dibagi --skala, lihat bagian SKALA OTOMATIS di atas) */
 .app-layout {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--skala));
   display: flex;
   flex-direction: column;
 }
@@ -108,7 +125,7 @@ LAYOUT APLIKASI
 .app-body {
   display: flex;
   flex: 1;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh / var(--skala) - 64px);
 }
 
 /* Konten utama (di sebelah kanan Sidebar) */
