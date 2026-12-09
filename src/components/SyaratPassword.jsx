@@ -2,11 +2,12 @@
 // FILE: SyaratPassword.jsx
 // DESKRIPSI: Daftar "Persyaratan kata sandi" yang dicentang otomatis saat pengguna mengetik.
 // Dipakai di: halaman Daftar Akun, Ubah Kata Sandi, dan Atur Ulang Kata Sandi.
-// Syarat WAJIB sama dengan backend (AuthController::SYARAT_PASSWORD).
+// Syarat WAJIB sama dengan pemeriksaan di lib/api.js dan AuthContext.jsx.
+// Juga menyediakan tombol "Buatkan kata sandi kuat" (saran kata sandi acak dari sistem).
 // ========================================
 
 // Ikon centang & lingkaran dari lucide-react
-import { CheckCircle2, Circle } from 'lucide-react'
+import { CheckCircle2, Circle, Wand2 } from 'lucide-react'
 
 // Daftar syarat: [teks, fungsi pengecek, wajib?]
 const DAFTAR_SYARAT = [
@@ -21,6 +22,36 @@ const DAFTAR_SYARAT = [
 // eslint-disable-next-line react-refresh/only-export-components
 export function passwordMemenuhiSyarat(password = '') {
   return DAFTAR_SYARAT.every(([, cek, wajib]) => !wajib || cek(password))
+}
+
+// Membuat kata sandi kuat secara acak: 12 karakter berisi huruf besar, huruf kecil, angka, dan simbol.
+// Memakai crypto.getRandomValues (acak yang aman), bukan Math.random.
+// Huruf yang mirip (I, l, 1, O, 0) tidak dipakai agar mudah dicatat.
+// eslint-disable-next-line react-refresh/only-export-components
+export function buatSandiKuat(panjang = 12) {
+  const kelompok = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?']
+  const semua = kelompok.join('')
+  const acak = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n }
+  // Pastikan setiap kelompok muncul minimal sekali, sisanya diambil acak dari semua karakter
+  const huruf = kelompok.map((k) => k[acak(k.length)])
+  while (huruf.length < panjang) huruf.push(semua[acak(semua.length)])
+  // Acak urutan karakter (Fisher-Yates)
+  for (let i = huruf.length - 1; i > 0; i--) { const j = acak(i + 1); [huruf[i], huruf[j]] = [huruf[j], huruf[i]] }
+  return huruf.join('')
+}
+
+// Tombol "Buatkan kata sandi kuat". onPakai(sandi) dipanggil dengan kata sandi baru,
+// lalu halaman mengisi kolom kata sandi + konfirmasi dan menampilkannya agar bisa dicatat.
+export function TombolSandiKuat({ onPakai }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPakai(buatSandiKuat())}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-[#1976d2]/30 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-[#1565c0] hover:bg-blue-100"
+    >
+      <Wand2 size={15} /> Buatkan kata sandi kuat
+    </button>
+  )
 }
 
 // Props:

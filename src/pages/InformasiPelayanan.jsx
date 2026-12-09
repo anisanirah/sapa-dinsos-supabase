@@ -37,9 +37,10 @@ import './InformasiPelayanan.css'
 function InformasiPelayanan() {
 
   // 5. State untuk menyimpan layanan yang sedang dipilih user di dropdown
-  // Nilai default-nya adalah 'Bantuan Sosial Tunai'
+  // Nilai awal = layanan pertama (Pengusulan PBI Jamkesda). Setelah data dari database
+  // dimuat, pilihan otomatis disesuaikan dengan layanan pertama yang tersedia.
   // useState digunakan agar tampilan persyaratan dapat berubah sesuai pilihan pengguna.
-  const [selectedLayanan, setSelectedLayanan] = useState('Bantuan Sosial Tunai')
+  const [selectedLayanan, setSelectedLayanan] = useState('Pengusulan PBI Jamkesda')
 
   // Navigasi & peran pengguna (petugas tidak melihat ajakan ambil antrean)
   const navigate = useNavigate()
@@ -49,35 +50,43 @@ function InformasiPelayanan() {
   // 7. Data statis untuk persyaratan berdasarkan jenis layanan yang dipilih
   // Object ini menggunakan nama layanan sebagai key dan daftar persyaratan sebagai value.
   // Setiap layanan memiliki persyaratan dokumen yang berbeda.
+  // Isinya sama dengan persyaratan resmi dari petugas (dipakai hanya jika database gagal dimuat).
   const persyaratanData = {
-    'Bantuan Sosial Tunai': [
-      'Fotokopi Kartu Tanda Penduduk (KTP)',
-      'Fotokopi Kartu Keluarga (KK)',
-      'Surat Keterangan Tidak Mampu (SKTM) dari Desa/Kelurahan',
-      'Data pendukung lainnya sesuai ketentuan program'
+    'Pengusulan PBI Jamkesda': [
+      'Kartu Keluarga (KK)',
+      'Kartu Tanda Penduduk (KTP)',
+      'Surat Keterangan Tidak Mampu (SKTM)',
+      'Surat Rujukan / Surat Kontrol / Surat Keterangan Kehamilan',
+      'Buku KIA (bagi ibu hamil)'
     ],
-    'Rehabilitasi Sosial': [
-      'Fotokopi KTP',
-      'Surat rujukan dari Puskesmas/Rumah Sakit',
-      'Pas foto 3x4 sebanyak 2 lembar',
-      'Surat keterangan dokter'
+    'Re Aktivasi PBI APBN': [
+      'Kartu Keluarga (KK)',
+      'Kartu Tanda Penduduk (KTP)',
+      'Surat Keterangan Tidak Mampu (SKTM)',
+      'Surat Rujukan / Surat Kontrol / Surat Keterangan Kehamilan',
+      'Buku KIA (bagi ibu hamil)'
     ],
-    'Perlindungan Sosial': [
-      'Fotokopi KTP dan KK',
-      'Surat keterangan dari desa/kelurahan',
-      'Dokumen pendukung lainnya'
+    'Pengecekan Desil': [
+      'Kartu Keluarga (KK)',
+      'Kartu Tanda Penduduk (KTP)',
+      'Surat Keterangan Tidak Mampu (SKTM)'
     ],
-    'Pemberdayaan Sosial': [
-      'Fotokopi KTP',
-      'Proposal kegiatan',
-      'Surat keterangan domisili',
-      'Data peserta kegiatan'
+    'Penerbitan Suket DTSEN': [
+      'Kartu Keluarga (KK)',
+      'Kartu Tanda Penduduk (KTP)',
+      'Surat Keterangan Tidak Mampu (SKTM)'
     ],
-    'Aktivasi BPJS/KIS': [
-      'Fotokopi Kartu Tanda Penduduk (KTP)',
-      'Fotokopi Kartu Keluarga (KK)',
-      'Fotokopi kartu BPJS Kesehatan/KIS (jika sudah memiliki)',
-      'Surat Keterangan Tidak Mampu (SKTM) dari Desa/Kelurahan'
+    'Konsultasi Bansos': [
+      'Kartu Keluarga (KK) atau Kartu Tanda Penduduk (KTP)'
+    ],
+    'Pengaduan': [
+      'Kartu Tanda Penduduk (KTP) atau Kartu Keluarga (KK)'
+    ],
+    'Penerbitan Surat Rekomendasi JPKM': [
+      'Kartu Keluarga (KK)',
+      'Kartu Tanda Penduduk (KTP)',
+      'Surat Keterangan Tidak Mampu (SKTM)',
+      'Surat Rujukan dari Faskes 1'
     ]
   }
 
@@ -93,6 +102,9 @@ function InformasiPelayanan() {
           if (daftar.length) hasil[l.nama_layanan] = daftar
         })
         setPersyaratanServer(hasil)
+        // Jika layanan yang sedang dipilih tidak ada di database, pilih layanan pertama
+        const nama = Object.keys(hasil)
+        if (nama.length) setSelectedLayanan((lama) => (hasil[lama] ? lama : nama[0]))
       })
       .catch(() => {})
   }, [])

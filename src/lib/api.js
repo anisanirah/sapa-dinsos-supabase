@@ -388,6 +388,8 @@ const RUTE = [
   // Riwayat perubahan data (audit log): /riwayat-perubahan/2026-12-01/2026-12-03[/antrean]
   ['GET',  /^\/riwayat-perubahan\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})(?:\/(antrean|profil|layanan|akun))?$/, (m) => rpc('daftar_riwayat', { p_dari: m[1], p_sampai: m[2], p_jenis: m[3] || null })],
   // Daftar usulan ditolak (syarat belum lengkap) beserta alasannya: /usulan-ditolak/2026-11-01/2026-11-30
+  // Data kunjungan (semua pengunjung + rekap per petugas): /data-kunjungan/2026-12-10/2026-12-10
+  ['GET',  /^\/data-kunjungan\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('data_kunjungan', { p_dari: m[1], p_sampai: m[2] })],
   ['GET',  /^\/usulan-ditolak\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('daftar_ditolak', { p_dari: m[1], p_sampai: m[2] })],
   ['GET',  /^\/antreans\/(\d+)$/,               (m) => rpc('detail_antrean', { p_id: Number(m[1]) })],
 ]

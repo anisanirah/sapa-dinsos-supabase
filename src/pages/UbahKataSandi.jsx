@@ -16,7 +16,7 @@ import { pesanError } from '../lib/antrean'
 // Popup konfirmasi & pemberitahuan berhasil
 import { useDialog } from '../components/DialogProvider'
 // Daftar persyaratan kata sandi (dicentang otomatis saat mengetik)
-import SyaratPassword, { passwordMemenuhiSyarat } from '../components/SyaratPassword'
+import SyaratPassword, { passwordMemenuhiSyarat, TombolSandiKuat } from '../components/SyaratPassword'
 
 // Isi awal form (semua kosong)
 const KOSONG = { password_lama: '', password: '', password_confirmation: '' }
@@ -103,6 +103,8 @@ export default function UbahKataSandi() {
         {Kolom({ label: 'Kata Sandi Lama', name: 'password_lama', placeholder: 'Kata sandi saat ini' })}
         {Kolom({ label: 'Kata Sandi Baru', name: 'password', placeholder: 'Minimal 8 karakter' })}
         {Kolom({ label: 'Ulangi Kata Sandi Baru', name: 'password_confirmation', placeholder: 'Ketik ulang kata sandi baru' })}
+        {/* Saran kata sandi kuat dari sistem: mengisi kolom baru + ulangi, lalu ditampilkan agar bisa dicatat */}
+        <TombolSandiKuat onPakai={(sandi) => { setForm((f) => ({ ...f, password: sandi, password_confirmation: sandi })); setLihat(true) }} />
         {/* Persyaratan kata sandi baru */}
         <SyaratPassword password={form.password} konfirmasi={form.password_confirmation} />
 

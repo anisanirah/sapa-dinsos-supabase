@@ -45,6 +45,8 @@ import LayarAntrean from './pages/LayarAntrean'
 import RekapLayanan from './pages/RekapLayanan'
 // Halaman daftar usulan ditolak (dibuka dari kartu Ditolak di Rekap Layanan)
 import UsulanDitolak from './pages/UsulanDitolak'
+// Halaman Data Kunjungan (daftar semua pengunjung + jumlah yang dilayani tiap petugas)
+import DataKunjungan from './pages/DataKunjungan'
 // Halaman riwayat perubahan data (audit log) untuk petugas
 import RiwayatPerubahan from './pages/RiwayatPerubahan'
 
@@ -130,6 +132,7 @@ function AppRoutes() {
       <Route path="/scan-qr" element={<Halaman roles={['petugas_pendaftaran']}><ScanQR /></Halaman>} />
       {/* Rekap layanan untuk kedua jenis petugas */}
       <Route path="/rekap-layanan" element={<Halaman roles={ROLE_PETUGAS}><RekapLayanan /></Halaman>} />
+      <Route path="/data-kunjungan" element={<Halaman roles={ROLE_PETUGAS}><DataKunjungan /></Halaman>} />
       <Route path="/usulan-ditolak" element={<Halaman roles={ROLE_PETUGAS}><UsulanDitolak /></Halaman>} />
       <Route path="/riwayat-perubahan" element={<Halaman roles={ROLE_PETUGAS}><RiwayatPerubahan /></Halaman>} />
 

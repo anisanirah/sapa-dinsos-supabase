@@ -23,6 +23,7 @@ import {
   Settings,         // Ikon untuk Pengaturan Akun
   HelpCircle,       // Ikon untuk Panduan
   BarChart3,        // Ikon untuk Rekap Layanan
+  ClipboardList,    // Ikon untuk Data Kunjungan
   MonitorPlay,      // Ikon untuk Layar Antrean (TV)
   PanelLeftClose,   // Ikon tombol menciutkan sidebar
   PanelLeftOpen     // Ikon tombol melebarkan sidebar
@@ -167,6 +168,12 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       label: 'Rekap Layanan',
       icon: BarChart3,
       roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Rekap permohonan per jenis layanan
+    },
+    {
+      path: '/data-kunjungan',
+      label: 'Data Kunjungan',
+      icon: ClipboardList,
+      roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Daftar semua pengunjung + jumlah per petugas (unduh Excel/PDF)
     },
     // Catatan: menu "Riwayat Perubahan" sengaja DISEMBUNYIKAN dari sidebar.
     // Pencatatan tetap berjalan otomatis di database (tabel riwayat_perubahan),

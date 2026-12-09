@@ -19,7 +19,7 @@ import { pesanError } from '../lib/antrean'
 // Kerangka halaman publik
 import KartuPublik, { kelasInput, kelasTombol } from '../components/KartuPublik'
 // Daftar persyaratan kata sandi (dicentang otomatis saat mengetik)
-import SyaratPassword, { passwordMemenuhiSyarat } from '../components/SyaratPassword'
+import SyaratPassword, { passwordMemenuhiSyarat, TombolSandiKuat } from '../components/SyaratPassword'
 
 // Komponen halaman Buat Kata Sandi Baru
 export default function ResetPassword() {
@@ -138,6 +138,8 @@ export default function ResetPassword() {
             minLength={8}
             required
           />
+          {/* Saran kata sandi kuat dari sistem */}
+          <div className="mt-2"><TombolSandiKuat onPakai={(sandi) => { setForm({ password: sandi, password_confirmation: sandi }); setLihat(true) }} /></div>
           {/* Persyaratan kata sandi */}
           <SyaratPassword password={form.password} konfirmasi={form.password_confirmation} />
         </div>

@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/ToastProvider'
 // Daftar persyaratan kata sandi (dicentang otomatis saat mengetik)
-import SyaratPassword, { passwordMemenuhiSyarat } from '../components/SyaratPassword'
+import SyaratPassword, { passwordMemenuhiSyarat, TombolSandiKuat } from '../components/SyaratPassword'
 // Ikon-ikon dari lucide-react
 import {
   UserPlus,
@@ -223,6 +223,16 @@ export default function Register() {
                 setShowPassword={setShowConfirmPassword}
                 required
               />
+            </div>
+
+            {/* Saran kata sandi kuat dari sistem (pengguna tetap boleh membuat sendiri) */}
+            <div className="flex flex-wrap items-center gap-2 -mt-1">
+              <TombolSandiKuat onPakai={(sandi) => {
+                setFormData((f) => ({ ...f, password: sandi, password_confirmation: sandi }))
+                setShowPassword(true)
+                setShowConfirmPassword(true)
+              }} />
+              <span className="text-xs text-gray-500">atau buat sendiri. Jika memakai saran, catat dulu kata sandinya.</span>
             </div>
 
             {/* Persyaratan kata sandi: tampil setelah pengguna mulai mengetik */}

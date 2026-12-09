@@ -1,11 +1,13 @@
 // ========================================
 // FILE: lib/suara.js
-// DESKRIPSI: Suara pemanggilan antrean di komputer loket (permintaan Dinas Sosial).
+// DESKRIPSI: Suara pemanggilan antrean (permintaan Dinas Sosial).
 // Memakai fitur bawaan browser (gratis, tanpa file audio):
 //   1. Web Audio API  -> bunyi "ding-dong" sebelum pengumuman
 //   2. Web Speech API -> membacakan kalimat dalam bahasa Indonesia, misalnya:
-//      "Nomor antrean A, nol, nol, satu. Atas nama Siti Nurhaliza. Silakan menuju loket dua."
-// Suara hanya keluar di komputer petugas yang menekan tombol (speaker loket tersebut).
+//      "Nomor antrean nol, nol, satu. Silakan menuju loket dua."
+// Pengumuman dibunyikan oleh halaman LAYAR ANTREAN (/layar) yang tampil di TV ruang tunggu
+// (laptop + kabel HDMI), TANPA menyebut nama pengunjung (privasi).
+// Komputer loket tidak ikut membacakan panggilan agar suara tidak dobel.
 // ========================================
 
 // Ejaan angka 0-9 dalam bahasa Indonesia
