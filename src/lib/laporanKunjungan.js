@@ -120,7 +120,8 @@ function barisBersih(petugas) {
 const akhiranFile = (dari, sampai) => (dari === sampai ? dari : `${dari}_sd_${sampai}`)
 
 // ---------- UNDUH EXCEL ----------
-export function unduhExcelKunjungan({ dari, sampai, data, petugas }) {
+// label: nama saringan (misal "Diterima"), ditulis di judul & nama file. Kosong = semua data.
+export function unduhExcelKunjungan({ dari, sampai, data, petugas, label = '' }) {
   const banyakHari = dari !== sampai
   const kolom = banyakHari ? [KOLOM_DATA[0], 'Tanggal', ...KOLOM_DATA.slice(1)] : KOLOM_DATA
   const r = hitungRingkasan(data)
@@ -132,7 +133,7 @@ export function unduhExcelKunjungan({ dari, sampai, data, petugas }) {
   const blob = buatXlsx([
     {
       nama: 'Data Kunjungan',
-      judul: ['DATA KUNJUNGAN PENGUNJUNG DINAS SOSIAL KABUPATEN MAJALENGKA', ...judulUmum],
+      judul: [`DATA KUNJUNGAN PENGUNJUNG DINAS SOSIAL KABUPATEN MAJALENGKA${label ? ` (${label.toUpperCase()})` : ''}`, ...judulUmum],
       kolom,
       lebar: banyakHari ? [5, 12, 10, 9, 24, 15, 15, 18, 26, 10, 18, 34, 9, 18] : [5, 10, 9, 24, 15, 15, 18, 26, 10, 18, 34, 9, 18],
       baris: barisData(data, banyakHari),
@@ -153,11 +154,11 @@ export function unduhExcelKunjungan({ dari, sampai, data, petugas }) {
       baris: barisBersih(petugas),
     },
   ])
-  unduhBlob(blob, `Data-Kunjungan_${akhiranFile(dari, sampai)}.xlsx`)
+  unduhBlob(blob, `Data-Kunjungan${label ? `-${label.replace(/\s+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.xlsx`)
 }
 
 // ---------- UNDUH PDF ----------
-export async function unduhPdfKunjungan({ dari, sampai, data, petugas }, namaPengunduh) {
+export async function unduhPdfKunjungan({ dari, sampai, data, petugas, label = '' }, namaPengunduh) {
   // Muat pustaka PDF hanya saat dibutuhkan
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
@@ -178,7 +179,7 @@ export async function unduhPdfKunjungan({ dari, sampai, data, petugas }, namaPen
 
   // Judul dan ringkasan
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12)
-  doc.text('DATA KUNJUNGAN PENGUNJUNG', L / 2, 37, { align: 'center' })
+  doc.text(`DATA KUNJUNGAN PENGUNJUNG${label ? ` (${label.toUpperCase()})` : ''}`, L / 2, 37, { align: 'center' })
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9)
   doc.text(`Periode: ${periode}`, L / 2, 42.5, { align: 'center' })
   doc.text(`Jumlah pengunjung: ${r.total}  •  Diterima: ${r.diterima}  •  Ditolak: ${r.ditolak}  •  Tidak hadir/dibatalkan: ${r.batal}  •  Masih diproses: ${r.proses}  •  Online: ${r.online}  •  Langsung: ${r.langsung}`, L / 2, 47.5, { align: 'center' })
@@ -244,5 +245,5 @@ export async function unduhPdfKunjungan({ dari, sampai, data, petugas }, namaPen
     doc.text(`Halaman ${i} dari ${n}`, L - M, T - 8, { align: 'right' })
     doc.setTextColor(0, 0, 0)
   }
-  doc.save(`Data-Kunjungan_${akhiranFile(dari, sampai)}.pdf`)
+  doc.save(`Data-Kunjungan${label ? `-${label.replace(/\s+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.pdf`)
 }

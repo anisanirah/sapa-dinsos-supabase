@@ -7,7 +7,8 @@
 //   status (diterima / ditolak / tidak hadir), keterangan, loket, dan petugas yang melayani.
 // Juga menampilkan JUMLAH pengunjung yang dilayani SETIAP petugas pelayanan,
 // serta JUMLAH BERSIH per petugas (hanya usulan yang diterima).
-// Data bisa diunduh sebagai Excel (.xlsx) dan PDF untuk dikirim ke Dinas Sosial / bahan laporan.
+// Data bisa diunduh sebagai Excel (.xlsx) dan PDF untuk dikirim ke Dinas Sosial / bahan laporan,
+// baik seluruhnya maupun sesuai saringan (misal hanya yang Diterima).
 // Data diambil dari fungsi Supabase "data_kunjungan" (supabase/23_pengaduan_data_kunjungan.sql).
 // ========================================
 
@@ -120,16 +121,20 @@ export default function DataKunjungan() {
   const setHariIni = () => { setDari(hariIni); setSampai(hariIni) }
   const setBulanIni = () => { setDari(`${hariIni.slice(0, 8)}01`); setSampai(hariIni) }
 
-  // Unduh Excel / PDF (seluruh data periode, tidak terpengaruh pencarian)
-  const unduh = async (jenis) => {
-    if (!hasil.data.length) { toast.info('Belum ada data pada periode ini.'); return }
-    setMengunduh(jenis)
+  // Unduh Excel / PDF.
+  // pakaiSaring = false -> seluruh data periode (tombol di atas)
+  // pakaiSaring = true  -> hanya data sesuai saringan yang aktif (Semua / Diterima / Ditolak / dst.)
+  const unduh = async (jenis, pakaiSaring = false) => {
+    const data = pakaiSaring ? tampil : hasil.data
+    const label = pakaiSaring && saring !== 'Semua' ? saring : ''
+    if (!data.length) { toast.info('Tidak ada data untuk diunduh.'); return }
+    setMengunduh(jenis + (pakaiSaring ? '-saring' : ''))
     try {
-      const isi = { dari, sampai, data: hasil.data, petugas: hasil.petugas }
+      const isi = { dari, sampai, data, petugas: hasil.petugas, label }
       if (jenis === 'excel') unduhExcelKunjungan(isi)
       else await unduhPdfKunjungan(isi, user?.profile?.nama || user?.name)
-      toast.success(`File ${jenis === 'excel' ? 'Excel' : 'PDF'} berhasil diunduh.`)
-    } catch (err) {
+      toast.success(`File ${jenis === 'excel' ? 'Excel' : 'PDF'}${label ? ` (${label})` : ''} berhasil diunduh.`)
+    } catch {
       toast.error('Gagal membuat file. Coba lagi.')
     } finally {
       setMengunduh('')
@@ -167,11 +172,11 @@ export default function DataKunjungan() {
           )}
           <button onClick={() => unduh('excel')} disabled={!!mengunduh || memuat}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-            {mengunduh === 'excel' ? <Loader2 size={17} className="animate-spin" /> : <FileSpreadsheet size={17} />} Unduh Excel
+            {mengunduh === 'excel' ? <Loader2 size={17} className="animate-spin" /> : <FileSpreadsheet size={17} />} Unduh Semua (Excel)
           </button>
           <button onClick={() => unduh('pdf')} disabled={!!mengunduh || memuat}
             className="inline-flex items-center gap-2 rounded-xl bg-[#1976d2] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1565c0] disabled:opacity-50">
-            {mengunduh === 'pdf' ? <Loader2 size={17} className="animate-spin" /> : <FileDown size={17} />} Unduh PDF
+            {mengunduh === 'pdf' ? <Loader2 size={17} className="animate-spin" /> : <FileDown size={17} />} Unduh Semua (PDF)
           </button>
         </div>
       </div>
@@ -290,6 +295,18 @@ export default function DataKunjungan() {
                 <button key={s} onClick={() => setSaring(s)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold ${saring === s ? 'bg-[#1976d2] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{s}</button>
               ))}
+            </div>
+            {/* Unduh sesuai saringan yang sedang aktif, misal hanya yang "Diterima" */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-500">Unduh {saring === 'Semua' ? 'semua' : `"${saring}"`} ({tampil.length}):</span>
+              <button onClick={() => unduh('excel', true)} disabled={!!mengunduh || !tampil.length} title={`Unduh Excel: ${saring}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-40">
+                {mengunduh === 'excel-saring' ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />} Excel
+              </button>
+              <button onClick={() => unduh('pdf', true)} disabled={!!mengunduh || !tampil.length} title={`Unduh PDF: ${saring}`}
+                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-[#1565c0] hover:bg-blue-100 disabled:opacity-40">
+                {mengunduh === 'pdf-saring' ? <Loader2 size={14} className="animate-spin" /> : <FileDown size={14} />} PDF
+              </button>
             </div>
           </div>
 
