@@ -3,7 +3,8 @@
 // DESKRIPSI: Fungsi bantu halaman "Data Kunjungan":
 //   - teksStatus      : mengubah status + hasil antrean menjadi teks yang mudah dibaca
 //   - unduhExcelKunjungan : membuat file Excel (.xlsx) berisi 2 lembar
-//        (1) Data Kunjungan = seluruh pengunjung, (2) Rekap Petugas = jumlah per petugas pelayanan
+//        (1) Data Kunjungan = seluruh pengunjung, (2) Rekap Petugas = jumlah per petugas pelayanan,
+//        (3) Diterima per Petugas = jumlah BERSIH (hanya usulan diterima) per petugas
 //   - unduhPdfKunjungan   : membuat PDF A4 mendatar (landscape) berkop Dinas Sosial
 // Data berasal dari fungsi Supabase "data_kunjungan" (supabase/23_pengaduan_data_kunjungan.sql).
 // ========================================
@@ -103,6 +104,18 @@ const barisPetugas = (petugas) => petugas.map((p, i) => [
   i + 1, p.nama, p.loket ? `Loket ${p.loket}` : '', p.ditangani, p.diterima, p.ditolak, p.tidak_hadir, p.berjalan,
 ])
 
+// Jumlah BERSIH per petugas = hanya usulan yang DITERIMA (berkas lengkap), diurutkan dari terbanyak
+export function daftarBersih(petugas) {
+  return [...petugas].filter((p) => p.diterima > 0)
+    .sort((a, b) => b.diterima - a.diterima || String(a.nama).localeCompare(String(b.nama)))
+}
+const KOLOM_BERSIH = ['No', 'Petugas Pelayanan', 'Loket', 'Jumlah Diterima (Bersih)']
+function barisBersih(petugas) {
+  const d = daftarBersih(petugas)
+  const total = d.reduce((n, p) => n + p.diterima, 0)
+  return [...d.map((p, i) => [i + 1, p.nama, p.loket ? `Loket ${p.loket}` : '', p.diterima]), ['', 'JUMLAH', '', total]]
+}
+
 // Akhiran nama file: tanggal atau rentang tanggal
 const akhiranFile = (dari, sampai) => (dari === sampai ? dari : `${dari}_sd_${sampai}`)
 
@@ -130,6 +143,14 @@ export function unduhExcelKunjungan({ dari, sampai, data, petugas }) {
       kolom: KOLOM_PETUGAS,
       lebar: [5, 28, 10, 11, 10, 10, 12, 14],
       baris: barisPetugas(petugas),
+    },
+    {
+      nama: 'Diterima per Petugas',
+      judul: ['JUMLAH BERSIH (HANYA USULAN DITERIMA) SETIAP PETUGAS PELAYANAN', `Periode: ${teksPeriode(dari, sampai)}`,
+        'Ditolak, tidak hadir, dan antrean yang belum selesai tidak dihitung.'],
+      kolom: KOLOM_BERSIH,
+      lebar: [5, 28, 10, 24],
+      baris: barisBersih(petugas),
     },
   ])
   unduhBlob(blob, `Data-Kunjungan_${akhiranFile(dari, sampai)}.xlsx`)
@@ -192,6 +213,25 @@ export async function unduhPdfKunjungan({ dari, sampai, data, petugas }, namaPen
     styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.5, lineColor: [148, 163, 184], lineWidth: 0.15 },
     headStyles: { fillColor: [25, 118, 210], textColor: 255, fontStyle: 'bold', halign: 'center' },
     columnStyles: { 0: { halign: 'center', cellWidth: 9 }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center' }, 6: { halign: 'center' }, 7: { halign: 'center' } },
+  })
+
+  // Tabel jumlah bersih (hanya usulan diterima) per petugas
+  y = doc.lastAutoTable.finalY + 8
+  if (y > T - 40) { doc.addPage(); y = 18 }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10)
+  doc.text('Jumlah Bersih (Hanya Usulan Diterima) Setiap Petugas Pelayanan', M, y)
+  autoTable(doc, {
+    startY: y + 3,
+    head: [KOLOM_BERSIH],
+    body: barisBersih(petugas),
+    theme: 'grid',
+    margin: { left: M, right: M, bottom: 16 },
+    tableWidth: 130,
+    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.5, lineColor: [148, 163, 184], lineWidth: 0.15 },
+    headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: 'bold', halign: 'center' },
+    columnStyles: { 0: { halign: 'center', cellWidth: 9 }, 3: { halign: 'center', fontStyle: 'bold' } },
+    // Baris terakhir (JUMLAH) dicetak tebal
+    didParseCell: (c) => { if (c.section === 'body' && c.row.index === c.table.body.length - 1) c.cell.styles.fontStyle = 'bold' },
   })
 
   // Kaki halaman: keterangan unduh + nomor halaman

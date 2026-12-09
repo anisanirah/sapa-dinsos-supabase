@@ -5,7 +5,8 @@
 // halaman ini mencatat SETIAP pengunjung secara rinci, seperti buku tamu digital:
 //   nama, nomor HP, kecamatan, desa/kelurahan, jenis layanan, cara daftar,
 //   status (diterima / ditolak / tidak hadir), keterangan, loket, dan petugas yang melayani.
-// Juga menampilkan JUMLAH pengunjung yang dilayani SETIAP petugas pelayanan.
+// Juga menampilkan JUMLAH pengunjung yang dilayani SETIAP petugas pelayanan,
+// serta JUMLAH BERSIH per petugas (hanya usulan yang diterima).
 // Data bisa diunduh sebagai Excel (.xlsx) dan PDF untuk dikirim ke Dinas Sosial / bahan laporan.
 // Data diambil dari fungsi Supabase "data_kunjungan" (supabase/23_pengaduan_data_kunjungan.sql).
 // ========================================
@@ -13,7 +14,7 @@
 // useState = simpan data; useEffect = jalankan kode saat tampil; useCallback/useMemo = simpan fungsi/hasil hitung
 import { useState, useEffect, useCallback, useMemo } from 'react'
 // Ikon-ikon dari lucide-react
-import { ClipboardList, Loader2, FileSpreadsheet, FileDown, Search, Users, RefreshCw } from 'lucide-react'
+import { ClipboardList, Loader2, FileSpreadsheet, FileDown, Search, Users, RefreshCw, BadgeCheck } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
 // Fungsi bantu pesan error
@@ -28,7 +29,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/ToastProvider'
 // Fungsi bantu teks status, ringkasan, dan unduh Excel/PDF
 import {
-  teksStatus, teksKeterangan, hitungRingkasan, teksPeriode, formatTanggal, formatJamWib,
+  teksStatus, teksKeterangan, hitungRingkasan, teksPeriode, formatTanggal, formatJamWib, daftarBersih,
   unduhExcelKunjungan, unduhPdfKunjungan,
 } from '../lib/laporanKunjungan'
 
@@ -95,6 +96,9 @@ export default function DataKunjungan() {
     const t = setInterval(() => muat(true), 30000)
     return () => clearInterval(t)
   }, [muat, sampai, hariIni])
+
+  // Jumlah bersih (hanya diterima) per petugas, dari yang terbanyak
+  const bersih = useMemo(() => daftarBersih(hasil.petugas), [hasil.petugas])
 
   // Ringkasan angka
   const ringkas = useMemo(() => hitungRingkasan(hasil.data), [hasil.data])
@@ -233,6 +237,44 @@ export default function DataKunjungan() {
                   </tbody>
                 </table>
               </div>
+            )}
+          </div>
+
+          {/* Jumlah BERSIH per petugas: hanya usulan yang diterima (berkas lengkap) */}
+          <div className="rounded-2xl border border-emerald-100 bg-white shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 border-b border-emerald-100 px-5 py-3">
+              <BadgeCheck size={18} className="text-emerald-600" />
+              <span className="font-bold text-slate-800">Jumlah Bersih per Petugas (Hanya Diterima)</span>
+              <span className="text-xs text-slate-500">Ditolak, tidak hadir, dan yang belum selesai tidak dihitung</span>
+            </div>
+            {bersih.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-slate-500">Belum ada usulan yang diterima pada periode ini.</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-emerald-50/60 text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left font-semibold w-14">No</th>
+                    <th className="px-4 py-2.5 text-left font-semibold">Petugas Pelayanan</th>
+                    <th className="px-4 py-2.5 text-center font-semibold">Loket</th>
+                    <th className="px-4 py-2.5 text-center font-semibold">Jumlah Diterima</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {bersih.map((p, i) => (
+                    <tr key={p.nama}>
+                      <td className="px-4 py-2.5 text-slate-500">{i + 1}</td>
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">{p.nama}</td>
+                      <td className="px-4 py-2.5 text-center">{p.loket ? `Loket ${p.loket}` : '-'}</td>
+                      <td className="px-4 py-2.5 text-center text-lg font-extrabold text-emerald-600">{p.diterima}</td>
+                    </tr>
+                  ))}
+                  {/* Baris jumlah keseluruhan */}
+                  <tr className="bg-emerald-50/60">
+                    <td colSpan={3} className="px-4 py-2.5 text-right font-bold text-slate-700">Jumlah</td>
+                    <td className="px-4 py-2.5 text-center text-lg font-extrabold text-emerald-700">{bersih.reduce((n, p) => n + p.diterima, 0)}</td>
+                  </tr>
+                </tbody>
+              </table>
             )}
           </div>
 
