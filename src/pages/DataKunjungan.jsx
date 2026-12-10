@@ -16,7 +16,7 @@
 // useState = simpan data; useEffect = jalankan kode saat tampil; useCallback/useMemo = simpan fungsi/hasil hitung
 import { useState, useEffect, useCallback, useMemo } from 'react'
 // Ikon-ikon dari lucide-react
-import { ClipboardList, Loader2, FileSpreadsheet, FileDown, Search, Users, RefreshCw, BadgeCheck } from 'lucide-react'
+import { ClipboardList, Loader2, FileSpreadsheet, FileDown, Search, Users, RefreshCw, BadgeCheck, XCircle, UserX, Globe } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
 // Fungsi bantu pesan error
@@ -35,7 +35,7 @@ import {
   unduhExcelKunjungan, unduhPdfKunjungan,
 } from '../lib/laporanKunjungan'
 // Grafik beranimasi (per jenis layanan & per petugas), permintaan Ibu Sekdis
-import { KartuGrafik } from '../components/Grafik'
+import { KartuGrafik, AngkaNaik } from '../components/Grafik'
 
 // Tanggal hari ini menurut jam WIB, format "YYYY-MM-DD"
 function hariIniWIB() {
@@ -218,19 +218,24 @@ export default function DataKunjungan() {
         </div>
       ) : (
         <>
-          {/* Kartu ringkasan */}
+          {/* Kartu ringkasan: warna cerah & ceria (Ditolak = merah cabai segar), angka menghitung naik */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {[
-              ['Total pengunjung', ringkas.total, 'text-slate-800'],
-              ['Diterima', ringkas.diterima, 'text-emerald-600'],
-              ['Ditolak', ringkas.ditolak, 'text-red-600'],
-              ['Tidak hadir / batal', ringkas.batal, 'text-amber-600'],
-              ['Masih diproses', ringkas.proses, 'text-[#1976d2]'],
-              ['Online / Langsung', `${ringkas.online} / ${ringkas.langsung}`, 'text-slate-700'],
-            ].map(([label, nilai, warna]) => (
-              <div key={label} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                <div className="text-xs font-medium text-slate-500">{label}</div>
-                <div className={`text-3xl font-extrabold ${warna}`}>{nilai}</div>
+              ['Total pengunjung', ringkas.total, 'from-[#4F8BFF] to-[#2F5BFF]', Users],
+              ['Diterima', ringkas.diterima, 'from-[#2EE59D] to-[#00B86B]', BadgeCheck],
+              ['Ditolak', ringkas.ditolak, 'from-[#FF4040] to-[#E10600]', XCircle],
+              ['Tidak hadir / batal', ringkas.batal, 'from-[#FFC233] to-[#FF8A00]', UserX],
+              ['Masih diproses', ringkas.proses, 'from-[#5CC8FF] to-[#1E90FF]', RefreshCw],
+              ['Online / Langsung', null, 'from-[#FF8AD0] to-[#C44DFF]', Globe],
+            ].map(([label, nilai, warna, Ikon]) => (
+              <div key={label} className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${warna} p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg`}>
+                {/* Hiasan lingkaran samar */}
+                <span className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-white/20" aria-hidden="true" />
+                <Ikon size={20} className="absolute right-3 top-3 opacity-80" />
+                <div className="relative pr-6 text-xs font-semibold leading-tight text-white/90">{label}</div>
+                <div className="relative text-3xl font-extrabold drop-shadow-sm">
+                  {nilai === null ? <><AngkaNaik nilai={ringkas.online} /> / <AngkaNaik nilai={ringkas.langsung} /></> : <AngkaNaik nilai={nilai} />}
+                </div>
               </div>
             ))}
           </div>

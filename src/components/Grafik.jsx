@@ -18,11 +18,12 @@ import { BarChart3 } from 'lucide-react'
 
 // Warna setiap kelompok hasil (seragam dengan badge status di halaman lain)
 export const SERI = {
-  diterima: { label: 'Diterima', warna: '#10b981', gelap: '#047857', latar: '#ecfdf5' },
-  ditolak: { label: 'Ditolak', warna: '#f87171', gelap: '#dc2626', latar: '#fef2f2' },
-  tidak_hadir: { label: 'Tidak hadir', warna: '#fda4af', gelap: '#e11d48', latar: '#fff1f2' },
-  diproses: { label: 'Sedang dilayani', warna: '#a78bfa', gelap: '#7c3aed', latar: '#f5f3ff' },
-  menunggu: { label: 'Menunggu', warna: '#fbbf24', gelap: '#d97706', latar: '#fffbeb' },
+  // Palet CERAH & ceria (permintaan 10 Des 2026); Ditolak = merah cabai segar
+  diterima: { label: 'Diterima', warna: '#2EE59D', gelap: '#00B86B', latar: '#e9fdf4' },
+  ditolak: { label: 'Ditolak', warna: '#FF4040', gelap: '#E10600', latar: '#fff0ef' },
+  tidak_hadir: { label: 'Tidak hadir', warna: '#FFC233', gelap: '#FF8A00', latar: '#fff7e6' },
+  diproses: { label: 'Sedang dilayani', warna: '#5CC8FF', gelap: '#1E90FF', latar: '#eaf7ff' },
+  menunggu: { label: 'Menunggu', warna: '#FF8AD0', gelap: '#F0359E', latar: '#fff0f8' },
 }
 
 // Apakah pengguna meminta animasi dikurangi (pengaturan aksesibilitas komputer)?
