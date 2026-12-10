@@ -18,7 +18,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2, Pencil,
+  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText,
 } from 'lucide-react'
 // Kotak pilihan layanan yang dikelompokkan per jenis (dipakai saat mengubah jenis layanan)
 import PilihLayanan from '../../components/PilihLayanan'
@@ -328,54 +328,70 @@ export default function DashboardPelayanan() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* ===== KIRI: ANTREAN YANG SEDANG SAYA TANGANI ===== */}
-        <div className="lg:col-span-2">
-          <div className={`rounded-2xl overflow-hidden shadow-sm border-2 bg-white ${milikSaya ? 'border-blue-200' : 'border-dashed border-slate-300'}`}>
-            {/* Kepala kartu biru muda + label loket */}
-            <div className="flex items-center gap-3 px-5 py-3 bg-blue-50/70 border-b border-blue-100">
-              <Megaphone size={24} className="text-[#1565c0]" />
-              <h3 className="flex-1 text-xl font-bold text-[#0f1e33]">Antrean Saya</h3>
+        {/* Saat memegang antrean kartu ini dibuat LEBIH LEBAR (3/5 layar) supaya tulisan tidak patah-patah
+            dan semua tombol terlihat tanpa scroll (masukan uji coba 10 Des 2026) */}
+        <div className={milikSaya ? 'lg:col-span-3' : 'lg:col-span-2'}>
+          <div className={`rounded-2xl overflow-hidden bg-white ${milikSaya ? 'shadow-lg shadow-blue-100 ring-1 ring-blue-100' : 'shadow-sm border-2 border-dashed border-slate-300'}`}>
+            {/* Kepala kartu: biru gradasi saat memegang antrean, biru muda saat kosong */}
+            <div className={`flex items-center gap-3 px-5 py-3 ${milikSaya ? 'bg-gradient-to-r from-[#0d5bc4] to-[#1e88e5] text-white' : 'bg-blue-50/70 border-b border-blue-100 text-[#0f1e33]'}`}>
+              <Megaphone size={22} className={milikSaya ? 'text-white' : 'text-[#1565c0]'} />
+              <h3 className="flex-1 text-lg font-bold">Antrean Saya</h3>
+              {milikSaya && (
+                <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wide">
+                  {milikSaya.status === 'dipanggil' ? 'Dipanggil' : 'Sedang dilayani'}
+                </span>
+              )}
               {loket && (
-                <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-[#1565c0]">Loket {loket}</span>
+                <span className={`rounded-full px-3 py-1 text-sm font-bold ${milikSaya ? 'bg-white text-[#0d5bc4]' : 'bg-blue-100 text-[#1565c0]'}`}>Loket {loket}</span>
               )}
             </div>
 
             <div className="p-5">
               {milikSaya ? (
                 <>
-                  {/* Identitas pengunjung dibuat MENDATAR (nomor di kiri, data di kanan) supaya kartu
-                      lebih pendek dan tombol Diterima / Tolak terlihat tanpa scroll */}
-                  <div className="flex items-start gap-4">
-                    <div className="shrink-0 text-center">
-                      {/* Nomor antrean dalam kotak biru muda */}
-                      <div className="rounded-2xl bg-blue-100/70 px-4 py-1.5 text-5xl font-extrabold text-[#0d47a1] tracking-tight tabular-nums">
-                        {milikSaya.nomor_antrean}
-                      </div>
-                      <div className="mt-1.5"><BadgeStatus status={milikSaya.status} /></div>
+                  {/* Identitas: nomor besar di kiri, data pengunjung rapi berikon di kanan */}
+                  <div className="flex items-start gap-5">
+                    <div className="shrink-0 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 px-5 py-3 text-center ring-1 ring-blue-100">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1565c0]/70">Nomor</div>
+                      <div className="text-5xl font-black leading-none tracking-tight tabular-nums text-[#0d47a1]">{milikSaya.nomor_antrean}</div>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xl font-bold leading-tight text-[#0f1e33] break-words">{milikSaya.nama_tampil}</div>
-                      <div className="text-sm text-slate-600">{alamatSingkat(milikSaya)}</div>
-                      {milikSaya.no_telp_pengunjung && (
-                        <div className="inline-flex items-center gap-1.5 text-sm text-slate-700">
-                          <Phone size={14} /> {milikSaya.no_telp_pengunjung}
-                        </div>
-                      )}
-                      {/* Jenis layanan + tombol "Ubah" (jika setelah konsultasi ternyata layanannya berbeda) */}
-                      <div className="text-sm font-semibold">
-                    {layananBaru === null ? (
-                      <div className="flex flex-wrap items-center gap-x-2 text-slate-600">
-                        <span>{milikSaya.layanan?.nama_layanan}</span>
-                        <button
-                          type="button"
-                          onClick={() => setLayananBaru(String(milikSaya.layanan_id))}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-sm font-semibold text-[#1565c0] hover:bg-blue-50"
-                          title="Ubah jenis layanan"
-                        >
-                          <Pencil size={14} /> Ubah
-                        </button>
+                      <div className="truncate text-2xl font-extrabold leading-tight text-[#0f1e33]" title={milikSaya.nama_tampil}>{milikSaya.nama_tampil}</div>
+                      {/* Data singkat dalam dua kolom */}
+                      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-600">
+                        <span className="flex w-full min-w-0 items-center gap-2"><MapPin size={15} className="shrink-0 text-slate-400" /><span className="truncate" title={alamatSingkat(milikSaya)}>{alamatSingkat(milikSaya)}</span></span>
+                        {/* Jenis layanan + tombol "Ubah" (jika setelah konsultasi ternyata layanannya berbeda) */}
+                        {layananBaru === null && (
+                          <span className="flex w-full min-w-0 items-center gap-2 font-semibold text-slate-700">
+                            <FileText size={15} className="shrink-0 text-slate-400" />
+                            <span className="truncate">{milikSaya.layanan?.nama_layanan}</span>
+                            <button
+                              type="button"
+                              onClick={() => setLayananBaru(String(milikSaya.layanan_id))}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-xs font-bold text-[#1565c0] hover:bg-blue-50"
+                              title="Ubah jenis layanan"
+                            >
+                              <Pencil size={12} /> Ubah
+                            </button>
+                          </span>
+                        )}
+                        {milikSaya.no_telp_pengunjung && (
+                          <span className="flex items-center gap-2"><Phone size={15} className="shrink-0 text-slate-400" />{milikSaya.no_telp_pengunjung}</span>
+                        )}
+                        <span className="flex items-center gap-2">
+                          <Clock3 size={15} className="shrink-0 text-slate-400" />
+                          {milikSaya.status === 'dipanggil'
+                            ? `Dipanggil pukul ${formatJam(milikSaya.waktu_dipanggil)}`
+                            : `Dilayani sejak ${formatJam(milikSaya.waktu_mulai_dilayani)}`}
+                        </span>
                       </div>
-                    ) : (
-                      <div className="mt-2 max-w-md text-left">
+                    </div>
+                  </div>
+
+                  {/* Form ubah jenis layanan (muncul setelah klik "Ubah") */}
+                  {layananBaru !== null && (
+                    <div className="mt-3 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
+                      <div className="max-w-md text-left">
                         <p className="mb-1.5 text-sm font-semibold text-slate-700">Ubah jenis layanan menjadi:</p>
                         <PilihLayanan layanans={layanans} value={layananBaru} onChange={setLayananBaru} placeholder="Pilih jenis layanan" />
                         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -397,51 +413,47 @@ export default function DashboardPelayanan() {
                           </button>
                         </div>
                       </div>
-                    )}
-                      </div>
-                    </div>
-                  </div>
-                  {/* Keperluan yang ditulis pengunjung, agar petugas langsung tahu kebutuhannya */}
-                  {milikSaya.keperluan && (
-                    <div className="mt-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700">
-                      <span className="font-semibold">Keperluan:</span> {milikSaya.keperluan}
                     </div>
                   )}
 
-                  {/* Status DIPANGGIL: teks panggilan + Panggil Ulang + Tidak Hadir / Mulai Layani */}
+                  {/* Keperluan yang ditulis pengunjung, agar petugas langsung tahu kebutuhannya */}
+                  {milikSaya.keperluan && (
+                    <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                      <MessageSquareText size={16} className="mt-0.5 shrink-0 text-slate-400" />
+                      <span><span className="font-semibold">Keperluan:</span> {milikSaya.keperluan}</span>
+                    </div>
+                  )}
+
+                  {/* Status DIPANGGIL: info pengumuman singkat + 3 tombol dalam satu baris */}
                   {milikSaya.status === 'dipanggil' && (
                     <>
-                      <div className="mt-3 flex gap-3 bg-blue-50/70 border border-blue-100 rounded-xl px-3 py-2 text-sm text-slate-700">
-                        <Volume2 size={22} className="text-[#1565c0] flex-shrink-0" />
-                        <div>
-                          {/* Kalimat yang dibacakan layar TV (tanpa nama pengunjung) */}
-                          Diumumkan di layar TV: <em>&quot;Nomor antrean <strong>{milikSaya.nomor_antrean}</strong>,
-                          silakan menuju loket {loket || 'pelayanan'}.&quot;</em>
-                          <div className="text-xs text-slate-500 mt-1">Jika layar TV mati, panggil secara lisan.</div>
-                          <div className="text-xs text-slate-500 mt-1">Dipanggil pukul {formatJam(milikSaya.waktu_dipanggil)}</div>
-                        </div>
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-blue-50/70 px-3 py-2 text-sm text-slate-700">
+                        <Volume2 size={17} className="shrink-0 text-[#1565c0]" />
+                        {/* Kalimat yang dibacakan layar TV (tanpa nama pengunjung) */}
+                        <span>Diumumkan di TV: <strong>nomor {milikSaya.nomor_antrean}</strong> menuju <strong>loket {loket || 'pelayanan'}</strong> <span className="text-slate-500">· jika TV mati, panggil lisan</span></span>
                       </div>
-                      {/* Ulangi pengumuman jika pengunjung belum datang ke loket */}
-                      <button
-                        onClick={() => panggilUlang(milikSaya)}
-                        className="w-full mt-3 py-2.5 rounded-xl border-2 border-[#1976d2] bg-blue-50/50 text-[#1565c0] font-bold hover:bg-blue-50 inline-flex items-center justify-center gap-2"
-                      >
-                        <Repeat size={20} /> Panggil Ulang
-                      </button>
-                      <div className="grid grid-cols-2 gap-3 mt-3">
+                      {/* Tombol menempel di bawah layar bila kartu lebih tinggi dari layar (tidak perlu scroll) */}
+                      <div className="sticky bottom-3 z-10 mt-4 grid grid-cols-3 gap-2.5 rounded-2xl bg-white/95 backdrop-blur-sm">
+                        {/* Ulangi pengumuman jika pengunjung belum datang ke loket */}
+                        <button
+                          onClick={() => panggilUlang(milikSaya)}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#1976d2] bg-white py-3 font-bold text-[#1565c0] hover:bg-blue-50"
+                        >
+                          <Repeat size={19} /> Panggil Ulang
+                        </button>
                         <button
                           onClick={() => tidakHadir(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3 rounded-xl border-2 border-red-300 text-red-600 font-bold hover:bg-red-50 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-red-200 bg-white py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
-                          <UserX size={20} /> Tidak Hadir
+                          <UserX size={19} /> Tidak Hadir
                         </button>
                         <button
                           onClick={() => mulai(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3 rounded-xl bg-[#0d5bc4] hover:bg-[#0b4fa9] text-white font-bold shadow-md shadow-blue-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0d5bc4] to-[#1e88e5] py-3 font-bold text-white shadow-md shadow-blue-200 hover:brightness-105 disabled:opacity-50"
                         >
-                          {sedangKlik === milikSaya.id ? <Loader2 size={20} className="animate-spin" /> : <Play size={20} />} Mulai Layani
+                          {sedangKlik === milikSaya.id ? <Loader2 size={19} className="animate-spin" /> : <Play size={19} />} Mulai Layani
                         </button>
                       </div>
                     </>
@@ -450,29 +462,27 @@ export default function DashboardPelayanan() {
                   {/* Status DILAYANI: periksa berkas, lalu Tolak (syarat kurang) atau Diterima (lengkap) */}
                   {milikSaya.status === 'dilayani' && (
                     <>
-                      <p className="text-center text-sm text-slate-600 mt-3">
-                        Dilayani sejak pukul {formatJam(milikSaya.waktu_mulai_dilayani)}. Periksa kelengkapan berkas pengunjung.
-                      </p>
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-violet-50 px-3 py-2 text-sm text-slate-700">
+                        <ClipboardList size={17} className="shrink-0 text-violet-600" />
+                        <span>Periksa berkas: <strong className="text-red-600">Tolak</strong> jika syarat kurang, <strong className="text-green-700">Diterima</strong> jika lengkap.</span>
+                      </div>
                       {/* Tombol menempel di bawah layar bila kartu lebih tinggi dari layar (tidak perlu scroll) */}
-                      <div className="sticky bottom-3 z-10 grid grid-cols-2 gap-3 mt-3 rounded-2xl bg-white/95 backdrop-blur-sm">
+                      <div className="sticky bottom-3 z-10 mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-white/95 backdrop-blur-sm">
                         <button
                           onClick={() => tolak(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3 rounded-xl border-2 border-red-300 bg-white text-red-600 font-bold hover:bg-red-50 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-red-200 bg-white py-3 font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
-                          <FileX2 size={20} /> Tolak
+                          <FileX2 size={19} /> Tolak
                         </button>
                         <button
                           onClick={() => terima(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-md shadow-green-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 py-3 font-bold text-white shadow-md shadow-green-200 hover:brightness-105 disabled:opacity-50"
                         >
-                          {sedangKlik === milikSaya.id ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />} Diterima
+                          {sedangKlik === milikSaya.id ? <Loader2 size={19} className="animate-spin" /> : <CheckCircle2 size={19} />} Diterima
                         </button>
                       </div>
-                      <p className="text-center text-xs text-slate-500 mt-2">
-                        Tolak = syarat belum lengkap &nbsp;•&nbsp; Diterima = berkas lengkap, usulan diproses
-                      </p>
                     </>
                   )}
                 </>
@@ -499,7 +509,7 @@ export default function DashboardPelayanan() {
         </div>
 
         {/* ===== KANAN: DAFTAR ANTREAN TERVERIFIKASI ===== */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm">
+        <div className={`${milikSaya ? 'lg:col-span-2' : 'lg:col-span-3'} bg-white rounded-2xl border border-slate-100 shadow-sm`}>
           <div className="flex items-start gap-3 px-6 py-5 border-b border-slate-100">
             <ListOrdered size={26} className="text-[#1565c0] mt-0.5" />
             <div>
