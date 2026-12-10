@@ -11,6 +11,7 @@
 //   merah          = selesai tetapi DITOLAK (syarat belum lengkap)
 //   merah muda     = batal / tidak hadir (tidak dihitung dalam total)
 // Periode bisa dipilih: hari ini, bulan ini, bulan tertentu, atau rentang tanggal.
+// Grafik batang + donat beranimasi menampilkan semua / diterima / ditolak / tidak hadir per jenis layanan.
 // Tombol "Unduh PDF" membuat laporan resmi berkop surat yang HANYA berisi usulan DITERIMA
 // (data bersih), lihat lib/laporanPdf.js.
 // Data diambil dari fungsi Supabase "rekap_layanan" (lihat supabase/05_rekap_layanan.sql).
@@ -34,6 +35,8 @@ import { PesanGagal } from './petugas/komponen'
 import { useAuth } from '../context/AuthContext'
 // Pembuat laporan PDF (kop surat, ringkasan, tabel, grafik, tanda tangan)
 import { unduhLaporanPdf } from '../lib/laporanPdf'
+// Grafik beranimasi per jenis layanan (permintaan Ibu Sekdis)
+import { KartuGrafik } from '../components/Grafik'
 
 // Data diperbarui otomatis setiap 30 detik (cukup untuk rekap)
 const JEDA_REFRESH = 30000
@@ -380,6 +383,16 @@ export default function RekapLayanan() {
               Belum ada permohonan pada periode ini. Kartu di bawah akan terisi otomatis begitu ada antrean baru.
             </div>
           )}
+
+          {/* ===== Grafik per jenis layanan (semua / diterima / ditolak / tidak hadir) ===== */}
+          <KartuGrafik
+            judul="Grafik per Jenis Layanan"
+            keterangan={`Periode ${teksPeriode}. Klik tombol di kanan untuk melihat yang diterima, ditolak, atau tidak hadir saja.`}
+            baris={rekap.layanan.map((l) => ({
+              label: l.nama_layanan,
+              nilai: { diterima: l.diterima, ditolak: l.ditolak, tidak_hadir: l.dibatalkan, diproses: l.diproses, menunggu: l.menunggu },
+            }))}
+          />
 
           {/* ===== Judul daftar layanan ===== */}
           <div className="flex items-center gap-2 pt-1 text-sm font-bold uppercase tracking-wider text-dinsos-900">

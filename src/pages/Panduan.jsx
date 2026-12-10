@@ -63,8 +63,8 @@ const PANDUAN = {
     deskripsi: 'Ikuti langkah berikut sesuai urutan.',
     langkah: [
       [ListOrdered, 'Lihat Daftar Antrean', 'Dashboard menampilkan antrean yang sudah TERVERIFIKASI (format: 001 - Nama). Daftar diperbarui otomatis setiap beberapa detik.'],
-      [Megaphone, 'Ambil Antrean', 'Klik "Ambil" pada antrean paling atas. Status menjadi "Dipanggil" dan komputer mengumumkan nomor, nama, serta nomor loket lewat speaker. Satu petugas hanya memegang satu antrean.'],
-      [Repeat, 'Panggil Ulang & Nomor Loket', 'Setiap panggilan otomatis tampil di Layar Antrean (TV ruang tunggu). Jika pengunjung belum datang, klik "Panggil Ulang". Pastikan pilihan "Loket" di kanan atas sesuai nomor loket komputer ini.'],
+      [Megaphone, 'Ambil Antrean', 'Klik "Ambil" pada antrean paling atas. Status menjadi "Dipanggil" dan layar TV mengumumkan nomor antrean serta nomor loket lewat speaker. Satu petugas hanya memegang satu antrean.'],
+      [Repeat, 'Panggil Ulang & Nomor Loket', 'Setiap panggilan otomatis tampil di Layar Antrean (TV ruang tunggu). Jika pengunjung belum datang, klik "Panggil Ulang". Pastikan pilihan "Loket" di kanan atas sesuai loket tempat Anda bertugas. Pilihan ini boleh diganti kapan saja (misal pindah dari Loket 5 ke Loket 4) dan tersimpan di komputer ini.'],
       [PlayCircle, 'Mulai Layani', 'Saat pengunjung tiba di loket, klik "Mulai Layani".'],
       [CheckCircle2, 'Periksa Berkas: Diterima / Tolak', 'Periksa kelengkapan berkas pengunjung. Jika lengkap, klik "Diterima" (usulan diproses dan masuk rekap & PDF). Jika ada syarat yang kurang, klik "Tolak", centang syarat yang kurang dan/atau tulis catatan, lalu klik "Tolak Usulan".'],
       [UserX, 'Pengunjung Tidak Datang', 'Jika sudah dipanggil beberapa kali tetapi tidak datang, klik "Tidak Hadir" lalu ambil antrean berikutnya.'],

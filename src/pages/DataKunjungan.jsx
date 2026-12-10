@@ -9,6 +9,7 @@
 // serta JUMLAH BERSIH per petugas (hanya usulan yang diterima).
 // Data bisa diunduh sebagai Excel (.xlsx) dan PDF untuk dikirim ke Dinas Sosial / bahan laporan,
 // baik seluruhnya maupun sesuai saringan (misal hanya yang Diterima).
+// Dilengkapi grafik beranimasi per jenis layanan dan per petugas pelayanan.
 // Data diambil dari fungsi Supabase "data_kunjungan" (supabase/23_pengaduan_data_kunjungan.sql).
 // ========================================
 
@@ -33,6 +34,8 @@ import {
   teksStatus, teksKeterangan, hitungRingkasan, teksPeriode, formatTanggal, formatJamWib, daftarBersih,
   unduhExcelKunjungan, unduhPdfKunjungan,
 } from '../lib/laporanKunjungan'
+// Grafik beranimasi (per jenis layanan & per petugas), permintaan Ibu Sekdis
+import { KartuGrafik } from '../components/Grafik'
 
 // Tanggal hari ini menurut jam WIB, format "YYYY-MM-DD"
 function hariIniWIB() {
@@ -49,6 +52,29 @@ const WARNA_STATUS = {
 
 // Pilihan saringan status
 const SARINGAN = ['Semua', 'Diterima', 'Ditolak', 'Tidak hadir', 'Masih diproses']
+
+// Kelompok hasil satu pengunjung untuk grafik:
+// diterima / ditolak / tidak_hadir (termasuk dibatalkan) / diproses (dipanggil, dilayani) / menunggu
+function kelompokGrafik(d) {
+  if (d.status === 'selesai') return d.hasil === 'ditolak' ? 'ditolak' : 'diterima'
+  if (d.status === 'dibatalkan') return 'tidak_hadir'
+  if (d.status === 'dipanggil' || d.status === 'dilayani') return 'diproses'
+  return 'menunggu'
+}
+
+// Menghitung isi grafik: data dikelompokkan menurut "kunciBaris" (misal nama layanan / petugas)
+function susunGrafik(data, kunciBaris, subBaris) {
+  const peta = new Map()
+  data.forEach((d) => {
+    const label = kunciBaris(d)
+    if (!label) return
+    if (!peta.has(label)) peta.set(label, { label, sub: subBaris ? subBaris(d) : '', nilai: {} })
+    const b = peta.get(label)
+    const k = kelompokGrafik(d)
+    b.nilai[k] = (b.nilai[k] || 0) + 1
+  })
+  return [...peta.values()]
+}
 
 // Kelas tampilan kotak isian tanggal
 const KELAS_INPUT = 'mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-[#1976d2] focus:outline-none'
@@ -103,6 +129,9 @@ export default function DataKunjungan() {
 
   // Ringkasan angka
   const ringkas = useMemo(() => hitungRingkasan(hasil.data), [hasil.data])
+  // Isi grafik per jenis layanan & per petugas pelayanan
+  const grafikLayanan = useMemo(() => susunGrafik(hasil.data, (d) => d.nama_layanan || 'Tanpa jenis layanan'), [hasil.data])
+  const grafikPetugas = useMemo(() => susunGrafik(hasil.data, (d) => d.petugas, (d) => (d.loket ? `Loket ${d.loket}` : '')), [hasil.data])
 
   // Data setelah dicari & disaring
   const tampil = useMemo(() => {
@@ -205,6 +234,23 @@ export default function DataKunjungan() {
               </div>
             ))}
           </div>
+
+          {/* Grafik per jenis layanan (semua / diterima / ditolak / tidak hadir) */}
+          <KartuGrafik
+            judul="Grafik Pengunjung per Jenis Layanan"
+            keterangan="Klik tombol di kanan untuk melihat yang diterima, ditolak, atau tidak hadir saja."
+            baris={grafikLayanan}
+          />
+
+          {/* Grafik per petugas pelayanan */}
+          <KartuGrafik
+            judul="Grafik Pengunjung per Petugas Pelayanan"
+            keterangan="Jumlah pengunjung yang ditangani setiap petugas, dirinci menurut hasilnya."
+            baris={grafikPetugas}
+            seriSemua={['diterima', 'ditolak', 'tidak_hadir', 'diproses']}
+            donat={false}
+            kosong="Belum ada pengunjung yang ditangani petugas pelayanan pada periode ini."
+          />
 
           {/* Jumlah yang dilayani setiap petugas pelayanan */}
           <div className="rounded-2xl border border-slate-100 bg-white shadow-sm">

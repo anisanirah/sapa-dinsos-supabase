@@ -35,7 +35,7 @@ import { useToast } from '../../components/ToastProvider'
 // Jendela konfirmasi buatan sendiri
 import { useDialog } from '../../components/DialogProvider'
 // Komponen kecil bersama untuk dashboard petugas
-import { BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing } from './komponen'
+import { StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing } from './komponen'
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 // Suara pemanggilan antrean (ding-dong + dibacakan dalam bahasa Indonesia)
@@ -75,18 +75,25 @@ export default function DashboardPelayanan() {
   // Bunyi saat ada antrean baru (bisa dimatikan)
   const [suaraAktif, setSuaraAktif] = useState(() => localStorage.getItem('suaraPelayanan') !== 'mati')
   const jumlahSebelumnya = useRef(null)
-  // Nomor loket komputer ini (dipakai dalam kalimat panggilan), bisa diubah petugas
-  // Urutan: loket yang ditetapkan di akun (kolom profiles.loket) -> pilihan tersimpan di browser -> angka di nama akun
+  // Nomor loket komputer ini (dipakai di layar TV & kalimat panggilan). Petugas BEBAS memilih loket
+  // (masukan uji coba 10 Des 2026: Pak Deri perlu pindah dari loket 5 ke loket 4).
+  // Urutan: pilihan petugas yang tersimpan di browser (per akun) -> loket bawaan akun (profiles.loket)
+  //         -> angka di akhir nama akun
   const loketAkun = user?.profile?.loket ? String(user.profile.loket) : ''
-  const [loket, setLoket] = useState(() => loketAkun || ambilNomorLoket(user?.profile?.nama))
+  // Kunci penyimpanan pilihan loket, dibedakan per akun supaya komputer bersama tidak tertukar
+  const kunciLoket = user?.id ? `nomorLoket:${user.id}` : ''
+  const loketTersimpan = () => {
+    try { return kunciLoket ? localStorage.getItem(kunciLoket) || '' : '' } catch { return '' }
+  }
+  const [loket, setLoket] = useState(() => loketTersimpan() || loketAkun || ambilNomorLoket(user?.profile?.nama))
   // Antrean yang sedang dibuka di jendela "Tolak usulan" (null = jendela tertutup)
   const [antreanDitolak, setAntreanDitolak] = useState(null)
 
-  // Saat data akun baru termuat: pakai loket akun bila ada, jika tidak dari browser / nama akun
+  // Saat data akun baru termuat (dan loket belum terisi): pakai pilihan tersimpan / loket bawaan akun.
+  // Pilihan petugas TIDAK lagi ditimpa oleh loket bawaan akun.
   useEffect(() => {
-    if (loketAkun) setLoket(loketAkun)
-    else if (!loket) setLoket(ambilNomorLoket(user?.profile?.nama))
-  }, [user, loket, loketAkun])
+    if (!loket) setLoket(loketTersimpan() || loketAkun || ambilNomorLoket(user?.profile?.nama))
+  }, [user, loket, loketAkun]) // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // Ambil 3 data sekaligus: antrean milik saya, daftar terverifikasi, dan statistik
@@ -198,10 +205,18 @@ export default function DashboardPelayanan() {
     if (tampil) toast.success(`Nomor ${a.nomor_antrean} dipanggil ulang.`)
   }
 
-  // Simpan pilihan nomor loket di browser komputer ini
+  // Simpan pilihan nomor loket di browser komputer ini (per akun petugas)
   const ubahLoket = (nilai) => {
     setLoket(nilai)
-    simpanNomorLoket(nilai)
+    try {
+      if (kunciLoket) {
+        if (nilai) localStorage.setItem(kunciLoket, nilai)
+        else localStorage.removeItem(kunciLoket)
+      } else {
+        simpanNomorLoket(nilai)
+      }
+    } catch { /* penyimpanan browser tidak tersedia: pilihan tetap berlaku sampai halaman ditutup */ }
+    if (nilai) toast.success(`Sekarang Anda melayani di Loket ${nilai}.`)
   }
   // "Mulai Layani": DIPANGGIL -> DILAYANI
   const mulai = (a) => aksi(a, 'mulai', 'Gagal memulai pelayanan.')
@@ -281,6 +296,7 @@ export default function DashboardPelayanan() {
               value={loket}
               onChange={(e) => ubahLoket(e.target.value)}
               aria-label="Nomor loket"
+              title={loketAkun ? `Loket bawaan akun: ${loketAkun}. Boleh diganti sesuai loket tempat Anda bertugas.` : 'Pilih loket tempat Anda bertugas'}
               className="appearance-none rounded-xl border border-slate-200 bg-white pl-5 pr-11 py-2.5 font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
             >
               <option value="">Pilih Loket</option>
@@ -310,46 +326,44 @@ export default function DashboardPelayanan() {
 
       <PesanGagal pesan={errorMessage} onCobaLagi={fetchData} />
 
-      {/* ===== BANNER SAPAAN + JAM ===== */}
-      <BannerSapaan nama={user?.profile?.nama || 'Petugas'} subjudul="Daftar antrean diperbarui otomatis setiap 5 detik." />
-
-      {/* ===== EMPAT KARTU STATISTIK ===== */}
-      {/* Di HP statistik ditaruh setelah kartu kerja (order-last), di layar lebar tetap di atas */}
-      <div className="order-last lg:order-none grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard icon={<ListOrdered size={26} />} color="blue" label="Siap Dipanggil" value={stats?.terverifikasi ?? 0} sub="Sudah terverifikasi" />
-        <StatCard icon={<Megaphone size={26} />} color="orange" label="Sedang Diproses" value={(stats?.dipanggil ?? 0) + (stats?.dilayani ?? 0)} sub="Dipanggil + dilayani" />
-        <StatCard icon={<CheckCircle2 size={26} />} color="green" label="Selesai Hari Ini" value={stats?.selesai ?? 0} sub="Semua loket" />
-        <StatCard icon={<Users size={26} />} color="red" label="Belum Verifikasi" value={stats?.menunggu ?? 0} sub="Masih di meja pendaftaran" />
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* ===== KIRI: ANTREAN YANG SEDANG SAYA TANGANI ===== */}
         <div className="lg:col-span-2">
           <div className={`rounded-2xl overflow-hidden shadow-sm border-2 bg-white ${milikSaya ? 'border-blue-200' : 'border-dashed border-slate-300'}`}>
             {/* Kepala kartu biru muda + label loket */}
-            <div className="flex items-center gap-3 px-6 py-4 bg-blue-50/70 border-b border-blue-100">
-              <Megaphone size={26} className="text-[#1565c0]" />
+            <div className="flex items-center gap-3 px-5 py-3 bg-blue-50/70 border-b border-blue-100">
+              <Megaphone size={24} className="text-[#1565c0]" />
               <h3 className="flex-1 text-xl font-bold text-[#0f1e33]">Antrean Saya</h3>
               {loket && (
                 <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-[#1565c0]">Loket {loket}</span>
               )}
             </div>
 
-            <div className="p-6">
+            <div className="p-5">
               {milikSaya ? (
                 <>
-                  <div className="text-center">
-                    {/* Label status di baris sendiri, di atas nomor */}
-                    <div><BadgeStatus status={milikSaya.status} /></div>
-                    {/* Nomor antrean dalam kotak biru muda */}
-                    <div className="mx-auto mt-3 inline-block rounded-2xl bg-blue-100/70 px-8 py-2 text-6xl font-extrabold text-[#0d47a1] tracking-tight">
-                      {milikSaya.nomor_antrean}
+                  {/* Identitas pengunjung dibuat MENDATAR (nomor di kiri, data di kanan) supaya kartu
+                      lebih pendek dan tombol Diterima / Tolak terlihat tanpa scroll */}
+                  <div className="flex items-start gap-4">
+                    <div className="shrink-0 text-center">
+                      {/* Nomor antrean dalam kotak biru muda */}
+                      <div className="rounded-2xl bg-blue-100/70 px-4 py-1.5 text-5xl font-extrabold text-[#0d47a1] tracking-tight tabular-nums">
+                        {milikSaya.nomor_antrean}
+                      </div>
+                      <div className="mt-1.5"><BadgeStatus status={milikSaya.status} /></div>
                     </div>
-                    <div className="text-2xl font-bold text-[#0f1e33] mt-2">{milikSaya.nama_tampil}</div>
-                    <div className="text-slate-600">{alamatSingkat(milikSaya)}</div>
-                    {/* Jenis layanan + tombol "Ubah" (jika setelah konsultasi ternyata layanannya berbeda) */}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xl font-bold leading-tight text-[#0f1e33] break-words">{milikSaya.nama_tampil}</div>
+                      <div className="text-sm text-slate-600">{alamatSingkat(milikSaya)}</div>
+                      {milikSaya.no_telp_pengunjung && (
+                        <div className="inline-flex items-center gap-1.5 text-sm text-slate-700">
+                          <Phone size={14} /> {milikSaya.no_telp_pengunjung}
+                        </div>
+                      )}
+                      {/* Jenis layanan + tombol "Ubah" (jika setelah konsultasi ternyata layanannya berbeda) */}
+                      <div className="text-sm font-semibold">
                     {layananBaru === null ? (
-                      <div className="flex items-center justify-center gap-2 text-slate-600">
+                      <div className="flex flex-wrap items-center gap-x-2 text-slate-600">
                         <span>{milikSaya.layanan?.nama_layanan}</span>
                         <button
                           type="button"
@@ -361,7 +375,7 @@ export default function DashboardPelayanan() {
                         </button>
                       </div>
                     ) : (
-                      <div className="mx-auto mt-2 max-w-md text-left">
+                      <div className="mt-2 max-w-md text-left">
                         <p className="mb-1.5 text-sm font-semibold text-slate-700">Ubah jenis layanan menjadi:</p>
                         <PilihLayanan layanans={layanans} value={layananBaru} onChange={setLayananBaru} placeholder="Pilih jenis layanan" />
                         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -384,15 +398,12 @@ export default function DashboardPelayanan() {
                         </div>
                       </div>
                     )}
-                    {milikSaya.no_telp_pengunjung && (
-                      <div className="mt-1 inline-flex items-center gap-1.5 text-slate-700">
-                        <Phone size={16} /> {milikSaya.no_telp_pengunjung}
                       </div>
-                    )}
+                    </div>
                   </div>
                   {/* Keperluan yang ditulis pengunjung, agar petugas langsung tahu kebutuhannya */}
                   {milikSaya.keperluan && (
-                    <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-700">
+                    <div className="mt-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700">
                       <span className="font-semibold">Keperluan:</span> {milikSaya.keperluan}
                     </div>
                   )}
@@ -400,7 +411,7 @@ export default function DashboardPelayanan() {
                   {/* Status DIPANGGIL: teks panggilan + Panggil Ulang + Tidak Hadir / Mulai Layani */}
                   {milikSaya.status === 'dipanggil' && (
                     <>
-                      <div className="mt-4 flex gap-3 bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-sm text-slate-700">
+                      <div className="mt-3 flex gap-3 bg-blue-50/70 border border-blue-100 rounded-xl px-3 py-2 text-sm text-slate-700">
                         <Volume2 size={22} className="text-[#1565c0] flex-shrink-0" />
                         <div>
                           {/* Kalimat yang dibacakan layar TV (tanpa nama pengunjung) */}
@@ -413,7 +424,7 @@ export default function DashboardPelayanan() {
                       {/* Ulangi pengumuman jika pengunjung belum datang ke loket */}
                       <button
                         onClick={() => panggilUlang(milikSaya)}
-                        className="w-full mt-4 py-3 rounded-xl border-2 border-[#1976d2] bg-blue-50/50 text-[#1565c0] font-bold hover:bg-blue-50 inline-flex items-center justify-center gap-2"
+                        className="w-full mt-3 py-2.5 rounded-xl border-2 border-[#1976d2] bg-blue-50/50 text-[#1565c0] font-bold hover:bg-blue-50 inline-flex items-center justify-center gap-2"
                       >
                         <Repeat size={20} /> Panggil Ulang
                       </button>
@@ -439,21 +450,22 @@ export default function DashboardPelayanan() {
                   {/* Status DILAYANI: periksa berkas, lalu Tolak (syarat kurang) atau Diterima (lengkap) */}
                   {milikSaya.status === 'dilayani' && (
                     <>
-                      <p className="text-center text-sm text-slate-600 mt-4">
+                      <p className="text-center text-sm text-slate-600 mt-3">
                         Dilayani sejak pukul {formatJam(milikSaya.waktu_mulai_dilayani)}. Periksa kelengkapan berkas pengunjung.
                       </p>
-                      <div className="grid grid-cols-2 gap-3 mt-4">
+                      {/* Tombol menempel di bawah layar bila kartu lebih tinggi dari layar (tidak perlu scroll) */}
+                      <div className="sticky bottom-3 z-10 grid grid-cols-2 gap-3 mt-3 rounded-2xl bg-white/95 backdrop-blur-sm">
                         <button
                           onClick={() => tolak(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3.5 rounded-xl border-2 border-red-300 text-red-600 font-bold hover:bg-red-50 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="py-3 rounded-xl border-2 border-red-300 bg-white text-red-600 font-bold hover:bg-red-50 inline-flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <FileX2 size={20} /> Tolak
                         </button>
                         <button
                           onClick={() => terima(milikSaya)}
                           disabled={sedangKlik === milikSaya.id}
-                          className="py-3.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-md shadow-green-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className="py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-md shadow-green-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           {sedangKlik === milikSaya.id ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />} Diterima
                         </button>
@@ -532,6 +544,17 @@ export default function DashboardPelayanan() {
           )}
         </div>
       </div>
+
+      {/* ===== EMPAT KARTU STATISTIK ===== */}
+      {/* Ditaruh di BAWAH kartu kerja supaya tombol Diterima / Tolak langsung terlihat tanpa scroll
+          (masukan Teh Yosi, uji coba 10 Des 2026) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <StatCard icon={<ListOrdered size={26} />} color="blue" label="Siap Dipanggil" value={stats?.terverifikasi ?? 0} sub="Sudah terverifikasi" />
+        <StatCard icon={<Megaphone size={26} />} color="orange" label="Sedang Diproses" value={(stats?.dipanggil ?? 0) + (stats?.dilayani ?? 0)} sub="Dipanggil + dilayani" />
+        <StatCard icon={<CheckCircle2 size={26} />} color="green" label="Selesai Hari Ini" value={stats?.selesai ?? 0} sub="Semua loket" />
+        <StatCard icon={<Users size={26} />} color="red" label="Belum Verifikasi" value={stats?.menunggu ?? 0} sub="Masih di meja pendaftaran" />
+      </div>
+
 
       {/* ===== ANTREAN YANG SEDANG DITANGANI PETUGAS LAIN ===== */}
       {petugasLain.length > 0 && (

@@ -7,6 +7,10 @@
 // - Isi diberi jarak aman dari tepi TV (overscan); atur dengan tombol keyboard [ dan ]
 // - Mengumumkan panggilan lewat speaker TV (ding-dong + suara)
 // - Data diperbarui otomatis setiap 3 detik dari fungsi layar_antrean()
+// - Panel kanan atas bergantian: "Panggilan Sebelumnya" <-> "Grafik Layanan Hari Ini"
+//   (grafik DONAT beranimasi porsi tiap jenis layanan + jumlah diterima/ditolak/tidak hadir,
+//   permintaan Ibu Sekdis 10 Des 2026, model dipilih Teh Yosi).
+//   Data grafik dari fungsi grafik_layar() (hanya angka), diperbarui setiap 20 detik.
 // Demi privasi, nama pengunjung TIDAK ditampilkan, hanya nomor & loket.
 // ========================================
 
@@ -49,6 +53,99 @@ const WARNA_LOKET = [
 const warnaLoket = (n) => WARNA_LOKET[((Number(n) || 1) - 1) % WARNA_LOKET.length]
 // Lama tampilan besar (pop-up) saat ada panggilan baru
 const LAMA_POPUP = 6000
+// Grafik layar TV: diperbarui setiap 20 detik; panel kanan bergantian
+// (panggilan sebelumnya 15 detik, grafik 12 detik)
+const JEDA_GRAFIK = 20000
+const LAMA_PANEL = { panggilan: 15000, grafik: 12000 }
+// Paling banyak 5 jenis layanan di donat; sisanya digabung menjadi "Lainnya"
+const MAKS_BARIS_GRAFIK = 5
+// Warna potongan donat (urutan: layanan terbanyak dulu)
+const WARNA_DONAT = ['#1976d2', '#7c3aed', '#f59e0b', '#10b981', '#ec4899', '#94a3b8']
+// Nama singkat jenis layanan supaya muat di layar TV
+const NAMA_SINGKAT = {
+  'Pengusulan PBI Jamkesda': 'PBI Jamkesda',
+  'Re Aktivasi PBI APBN': 'PBI APBN',
+  'Konsultasi Bansos': 'Konsul Bansos',
+  'Pengecekan Desil': 'Cek Desil',
+  'Penerbitan Suket DTSEN': 'Suket DTSEN',
+  'Penerbitan Surat Rekomendasi JPKM': 'Rekom JPKM',
+  'Disposisi Bidang': 'Disposisi',
+}
+
+// Panel grafik layanan hari ini untuk TV (model DONAT, pilihan Teh Yosi 10 Des 2026):
+// lingkaran porsi setiap jenis layanan + total pengunjung di tengah, daftar jumlah & persen di kanan,
+// lalu ringkasan Diterima / Ditolak / Tidak hadir di bawahnya. Potongan donat "menggambar diri" saat tampil.
+function GrafikTv({ grafik }) {
+  // Hanya layanan yang sudah ada pengunjungnya, urut terbanyak (sudah diurutkan oleh server)
+  const ada = (grafik?.layanan || []).filter((l) => l.total > 0)
+  // Lebih dari 5 layanan: sisanya digabung menjadi "Lainnya"
+  const baris = ada.length > MAKS_BARIS_GRAFIK
+    ? [...ada.slice(0, MAKS_BARIS_GRAFIK - 1), { nama: 'Lainnya', total: ada.slice(MAKS_BARIS_GRAFIK - 1).reduce((x, l) => x + l.total, 0) }]
+    : ada
+  const total = ada.reduce((x, l) => x + l.total, 0)
+  // Jumlah hasil pelayanan hari ini (semua layanan)
+  const jumlah = (k) => ada.reduce((x, l) => x + (l[k] || 0), 0)
+  // Memicu animasi: potongan donat mulai dari panjang 0
+  const [tumbuh, setTumbuh] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setTumbuh(true), 60)
+    return () => clearTimeout(t)
+  }, [])
+  if (total === 0) {
+    return <p className="text-slate-500 text-[clamp(12px,1.2vw,22px)]">Belum ada pengunjung hari ini.</p>
+  }
+  // Ukuran lingkaran (satuan SVG)
+  const r = 40
+  const keliling = 2 * Math.PI * r
+  let geser = 0
+  return (
+    <div className="flex-1 flex flex-col justify-center gap-[1.2vh] min-h-0">
+      <div className="flex items-center gap-[1.2vw] min-h-0">
+        {/* Donat + total di tengah */}
+        <div className="relative h-[19vh] w-[19vh] min-h-[90px] min-w-[90px] shrink-0">
+          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+            <circle cx="50" cy="50" r={r} fill="none" stroke="#eef2f7" strokeWidth="16" />
+            {baris.map((l, i) => {
+              const panjang = (l.total / total) * keliling
+              const awal = geser
+              geser += panjang
+              return (
+                <circle
+                  key={l.nama} cx="50" cy="50" r={r} fill="none"
+                  stroke={WARNA_DONAT[i]} strokeWidth="16"
+                  strokeDasharray={`${tumbuh ? panjang : 0} ${keliling}`}
+                  strokeDashoffset={-awal}
+                  style={{ transition: `stroke-dasharray 1s cubic-bezier(.2,.8,.2,1) ${i * 0.15}s` }}
+                />
+              )
+            })}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <b className="font-black leading-none tabular-nums text-[clamp(18px,min(2.2vw,4vh),44px)]">{total}</b>
+            <span className="font-semibold text-slate-500 text-[clamp(8px,min(0.75vw,1.4vh),14px)]">PENGUNJUNG</span>
+          </div>
+        </div>
+        {/* Daftar jenis layanan: jumlah + persen */}
+        <ul className="flex-1 min-w-0 space-y-[0.6vh]">
+          {baris.map((l, i) => (
+            <li key={l.nama} className="flex items-center gap-[0.5vw] text-[clamp(10px,min(0.95vw,1.75vh),19px)]">
+              <span className="h-[1.3vh] w-[1.3vh] min-h-[8px] min-w-[8px] rounded-full shrink-0" style={{ background: WARNA_DONAT[i] }} />
+              <span className="truncate font-semibold text-slate-700">{NAMA_SINGKAT[l.nama] || l.nama}</span>
+              <b className="ml-auto tabular-nums">{l.total}</b>
+              <span className="w-[2.6vw] text-right font-semibold text-slate-400 tabular-nums">{Math.round((l.total / total) * 100)}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {/* Ringkasan hasil pelayanan hari ini */}
+      <div className="grid grid-cols-3 gap-[0.6vw] text-center font-bold text-[clamp(9px,min(0.9vw,1.6vh),18px)]">
+        <span className="rounded-full bg-emerald-50 text-emerald-700 py-[0.3vh]">Diterima {jumlah('diterima')}</span>
+        <span className="rounded-full bg-red-50 text-red-600 py-[0.3vh]">Ditolak {jumlah('ditolak')}</span>
+        <span className="rounded-full bg-rose-50 text-rose-600 py-[0.3vh]">Tidak hadir {jumlah('tidak_hadir')}</span>
+      </div>
+    </div>
+  )
+}
 
 // Label status loket
 const LABEL_STATUS = {
@@ -88,6 +185,11 @@ export default function LayarAntrean() {
     try { const t = Number(localStorage.getItem('sapa_layar_tepi')); return Number.isFinite(t) && localStorage.getItem('sapa_layar_tepi') !== null ? t : 3 } catch { return 3 }
   })
 
+  // Data grafik layanan hari ini (null = belum ada / fungsi belum dipasang)
+  const [grafik, setGrafik] = useState(null)
+  // Panel kanan atas yang sedang tampil: 'panggilan' atau 'grafik'
+  const [panel, setPanel] = useState('panggilan')
+
   // Catatan panggilan yang sudah pernah dilihat (agar tidak diumumkan dua kali)
   const sudahDilihat = useRef(null)
   // Antrean pengumuman yang menunggu giliran dibacakan
@@ -104,6 +206,8 @@ export default function LayarAntrean() {
     while (antreSuara.current.length > 0) {
       const p = antreSuara.current.shift()
       setSorot(kunciPanggilan(p))
+      // Ada panggilan baru: panel kanan kembali ke "Panggilan Sebelumnya"
+      setPanel('panggilan')
       // Tampilkan pop-up besar berisi nomor & loket
       setPopup(p)
       if (suaraRef.current) {
@@ -152,6 +256,28 @@ export default function LayarAntrean() {
     const t = setInterval(muat, JEDA_MUAT)
     return () => clearInterval(t)
   }, [muat])
+
+  // Ambil data grafik sekarang & setiap 20 detik (gagal = grafik tidak ditampilkan)
+  useEffect(() => {
+    const muatGrafik = async () => {
+      try {
+        const res = await api.get('/layar/grafik')
+        setGrafik(res.data)
+      } catch {
+        // Fungsi grafik belum dipasang / koneksi putus: biarkan data terakhir
+      }
+    }
+    muatGrafik()
+    const t = setInterval(muatGrafik, JEDA_GRAFIK)
+    return () => clearInterval(t)
+  }, [])
+
+  // Panel kanan atas bergantian otomatis (hanya jika data grafik tersedia)
+  useEffect(() => {
+    if (!grafik) return undefined
+    const t = setTimeout(() => setPanel((p) => (p === 'panggilan' ? 'grafik' : 'panggilan')), LAMA_PANEL[panel])
+    return () => clearTimeout(t)
+  }, [panel, grafik])
 
   // Jam berjalan setiap detik
   useEffect(() => {
@@ -256,6 +382,9 @@ export default function LayarAntrean() {
         .pop-masuk { animation: popMasuk .55s cubic-bezier(.2,.9,.3,1.2) both; }
         .pop-denyut { animation: popDenyut 1.1s ease-in-out .6s infinite; }
         .pop-garis { animation: popGaris ${LAMA_POPUP}ms linear both; }
+        /* Pergantian panel kanan (panggilan <-> grafik): muncul pelan dari bawah */
+        @keyframes panelMasuk { from { opacity: 0; transform: translateY(1.5vh); } to { opacity: 1; transform: none; } }
+        .panel-masuk { animation: panelMasuk .6s ease-out both; }
       `}</style>
 
       {/* ===== BAGIAN ATAS: logo, nama instansi, jam ===== */}
@@ -319,11 +448,29 @@ export default function LayarAntrean() {
         {/* --- Kolom kanan: panggilan sebelumnya + ringkasan --- */}
         <section className="flex flex-col gap-[1.5vw] min-h-0">
           <div className="flex-1 rounded-[1.5vw] bg-white shadow-md p-[1.5vw] flex flex-col min-h-0 overflow-hidden">
-            <h2 className="font-extrabold text-[clamp(14px,1.6vw,30px)] text-[#0d5bc4] mb-[1vh]">Panggilan Sebelumnya</h2>
-            {sebelumnya.length === 0 ? (
+            {/* Judul panel + titik penanda panel yang sedang tampil */}
+            <div className="flex items-center justify-between gap-[1vw] mb-[1vh]">
+              <h2 className="font-extrabold text-[clamp(14px,1.6vw,30px)] text-[#0d5bc4]">
+                {panel === 'grafik' && grafik ? 'Layanan Hari Ini' : 'Panggilan Sebelumnya'}
+              </h2>
+              {grafik && (
+                <div className="flex gap-[0.4vw]">
+                  {['panggilan', 'grafik'].map((p) => (
+                    <span key={p} className="h-[0.9vh] min-h-[6px] rounded-full transition-all duration-500" style={{ width: panel === p ? '2vw' : '0.9vh', background: panel === p ? '#0d5bc4' : '#c7d7ee' }} />
+                  ))}
+                </div>
+              )}
+            </div>
+            {panel === 'grafik' && grafik ? (
+              // Panel GRAFIK: key baru setiap kali tampil agar animasi batang diulang
+              <div key="grafik" className="panel-masuk flex-1 flex flex-col min-h-0">
+                <GrafikTv grafik={grafik} />
+
+              </div>
+            ) : sebelumnya.length === 0 ? (
               <p className="text-slate-500 text-[clamp(12px,1.2vw,22px)]">Belum ada.</p>
             ) : (
-              <ul className="flex-1 flex flex-col justify-start gap-[0.8vh] min-h-0 overflow-hidden">
+              <ul key="panggilan" className="panel-masuk flex-1 flex flex-col justify-start gap-[0.8vh] min-h-0 overflow-hidden">
                 {sebelumnya.map((p) => {
                   // Warna mengikuti loket tujuan
                   const w = warnaLoket(p.loket)

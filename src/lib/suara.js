@@ -4,7 +4,9 @@
 // Memakai fitur bawaan browser (gratis, tanpa file audio):
 //   1. Web Audio API  -> bunyi "ding-dong" sebelum pengumuman
 //   2. Web Speech API -> membacakan kalimat dalam bahasa Indonesia, misalnya:
-//      "Nomor antrean nol, nol, satu. Silakan menuju loket dua."
+//      "Nomor antrean sembilan puluh enam. Silakan menuju loket dua."
+//      Nomor dibaca sebagai bilangan utuh (096 -> "sembilan puluh enam") tanpa "nol" di depan,
+//      supaya tidak ada jeda yang janggal (masukan Pak Deri, uji coba 10 Desember 2026).
 // Pengumuman dibunyikan oleh halaman LAYAR ANTREAN (/layar) yang tampil di TV ruang tunggu
 // (laptop + kabel HDMI), TANPA menyebut nama pengunjung (privasi).
 // Komputer loket tidak ikut membacakan panggilan agar suara tidak dobel.
@@ -16,7 +18,43 @@ const ANGKA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', '
 // Kunci penyimpanan di browser (localStorage) untuk nomor loket komputer ini
 const KUNCI_LOKET = 'nomorLoket'
 
-// Mengubah nomor "001" menjadi "nol, nol, satu" agar dibaca per angka dengan jelas (huruf, bila ada, dibaca per huruf)
+// Mengubah bilangan 0-9999 menjadi kata bahasa Indonesia, misal 96 -> "sembilan puluh enam",
+// 101 -> "seratus satu", 115 -> "seratus lima belas"
+export function terbilang(n) {
+  n = Math.floor(Number(n) || 0)
+  if (n < 10) return ANGKA[n]
+  if (n === 10) return 'sepuluh'
+  if (n === 11) return 'sebelas'
+  if (n < 20) return `${ANGKA[n - 10]} belas`
+  if (n < 100) {
+    const sisa = n % 10
+    return `${ANGKA[Math.floor(n / 10)]} puluh${sisa ? ` ${ANGKA[sisa]}` : ''}`
+  }
+  if (n < 1000) {
+    const ratus = Math.floor(n / 100)
+    const sisa = n % 100
+    return `${ratus === 1 ? 'seratus' : `${ANGKA[ratus]} ratus`}${sisa ? ` ${terbilang(sisa)}` : ''}`
+  }
+  if (n < 10000) {
+    const ribu = Math.floor(n / 1000)
+    const sisa = n % 1000
+    return `${ribu === 1 ? 'seribu' : `${ANGKA[ribu]} ribu`}${sisa ? ` ${terbilang(sisa)}` : ''}`
+  }
+  // Di luar jangkauan: dibaca per angka
+  return String(n).split('').map((c) => ANGKA[Number(c)]).join(' ')
+}
+
+// Cara menyebut nomor antrean saat dipanggil:
+// - nomor angka saja ("096") -> "sembilan puluh enam" (angka nol di depan tidak dibaca)
+// - nomor berhuruf (misal "A12") -> per huruf/angka seperti sebelumnya
+export function sebutNomor(nomor) {
+  const teks = String(nomor || '').trim()
+  if (/^\d+$/.test(teks)) return terbilang(Number(teks))
+  return ejaNomor(teks)
+}
+
+// Mengubah nomor "001" menjadi "nol, nol, satu" (dibaca per angka; huruf, bila ada, dibaca per huruf).
+// Sekarang hanya dipakai untuk nomor yang mengandung huruf.
 export function ejaNomor(nomor) {
   return String(nomor || '')
     .split('')
@@ -49,7 +87,7 @@ export function simpanNomorLoket(nomor) {
 
 // Menyusun kalimat pengumuman
 export function kalimatPanggilan({ nomor, nama, loket }) {
-  let teks = `Nomor antrean ${ejaNomor(nomor)}.`
+  let teks = `Nomor antrean ${sebutNomor(nomor)}.`
   if (nama) teks += ` Atas nama ${nama}.`
   teks += loket ? ` Silakan menuju loket ${ejaLoket(loket)}.` : ' Silakan menuju loket pelayanan.'
   return teks

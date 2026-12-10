@@ -379,6 +379,8 @@ const RUTE = [
 
   // --- LAYAR ANTREAN (TV ruang tunggu, boleh tanpa login) ---
   ['GET',  /^\/layar$/,                        () => rpc('layar_antrean')],
+  // Grafik jumlah per jenis layanan hari ini untuk layar TV (hanya angka, tanpa data pribadi)
+  ['GET',  /^\/layar\/grafik$/,                 () => rpc('grafik_layar')],
 
   // --- KEDUA PETUGAS ---
   ['GET',  /^\/antreans\/today$/,               () => rpc('antrean_hari_ini')],
