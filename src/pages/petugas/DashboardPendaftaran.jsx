@@ -227,29 +227,25 @@ export default function DashboardPendaftaran() {
           sub={`Dibatalkan ${stats?.dibatalkan ?? 0}`} />
       </div>
 
-      {/* --- AKSI: SCAN + DAFTAR LANGSUNG --- */}
-      {/* Baris aksi: tombol scan (kiri) + form daftar langsung (kanan) */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Scan barcode */}
-        <button
-          onClick={() => navigate('/scan-qr')}
-          className="lg:col-span-2 text-left bg-gradient-to-br from-[#1976d2] to-[#0d47a1] text-white rounded-2xl p-6 shadow-md hover:shadow-lg transition-all flex flex-col justify-between min-h-[220px]"
-        >
-          <div>
-            <QrCode size={44} />
-            <h3 className="text-xl font-bold mt-4">Scan Barcode Pengunjung</h3>
-            <p className="text-blue-100 text-sm mt-1">
-              Untuk pengunjung yang daftar online. Bisa memakai kamera atau alat scanner USB.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-2 font-semibold mt-4">Buka Scanner <ArrowRight size={18} /></span>
-        </button>
-
-        {/* Form daftar langsung */}
-        <form onSubmit={handleDaftarLangsung} className="lg:col-span-3 bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2">
+      {/* --- AKSI: DAFTAR LANGSUNG (+ tombol kecil scan barcode) --- */}
+      {/* Scan barcode dibuat KECIL (tombol di pojok kartu) karena hampir semua pengunjung datang langsung;
+          kartu besar "Scan Barcode Pengunjung" diganti supaya form daftar langsung lebih lega (masukan 10 Des 2026).
+          Halaman scan tetap bisa dibuka dari tombol ini atau menu "Scan Barcode" di samping. */}
+      <div>
+        {/* Form daftar langsung (lebar penuh) */}
+        <form onSubmit={handleDaftarLangsung} className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
             <UserPlus className="text-[#1976d2]" />
-            <h3 className="text-lg font-bold text-gray-800">Daftar Langsung (Datang ke Kantor)</h3>
+            <h3 className="flex-1 text-lg font-bold text-gray-800">Daftar Langsung (Datang ke Kantor)</h3>
+            {/* Tombol kecil untuk pengunjung yang daftar ONLINE (membawa barcode) */}
+            <button
+              type="button"
+              onClick={() => navigate('/scan-qr')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-[#1565c0] hover:bg-blue-100"
+              title="Untuk pengunjung yang daftar online (kamera atau alat scanner USB)"
+            >
+              <QrCode size={16} /> Scan Barcode Online <ArrowRight size={15} />
+            </button>
           </div>
           {errorForm && <div className="bg-red-50 border border-red-200 text-red-600 px-3 py-2 rounded-lg text-sm">{errorForm}</div>}
           {/* Kolom buku tamu (nomor HP boleh kosong untuk warga yang tidak punya HP) */}
