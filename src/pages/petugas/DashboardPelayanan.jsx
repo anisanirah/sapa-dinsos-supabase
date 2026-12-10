@@ -18,7 +18,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  LayoutGrid, ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText,
+  ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText,
 } from 'lucide-react'
 // Kotak pilihan layanan yang dikelompokkan per jenis (dipakai saat mengubah jenis layanan)
 import PilihLayanan from '../../components/PilihLayanan'
@@ -35,7 +35,7 @@ import { useToast } from '../../components/ToastProvider'
 // Jendela konfirmasi buatan sendiri
 import { useDialog } from '../../components/DialogProvider'
 // Komponen kecil bersama untuk dashboard petugas
-import { StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing } from './komponen'
+import { BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing } from './komponen'
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 // Suara pemanggilan antrean (ding-dong + dibacakan dalam bahasa Indonesia)
@@ -275,63 +275,61 @@ export default function DashboardPelayanan() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto flex flex-col gap-6 lg:block lg:space-y-6">
-      {/* ===== JUDUL HALAMAN + pilihan loket & suara ===== */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          {/* Kotak ikon biru di samping judul */}
-          <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-xl bg-[#0d5bc4] text-white shadow-md shadow-blue-200">
-            <LayoutGrid size={26} />
-          </span>
-          <div>
-            <h1 className="text-2xl font-extrabold text-[#0f1e33]">Dashboard Pelayanan</h1>
-            <p className="text-slate-500 text-sm mt-0.5">Ambil antrean, panggil, lalu layani sampai selesai.</p>
-          </div>
-        </div>
-        {/* Tombol loket & suara selalu sejajar dalam satu baris */}
-        <div className="flex flex-nowrap items-center gap-3 flex-shrink-0">
-          {/* Pilihan nomor loket komputer ini (dibacakan & tampil di layar TV) */}
-          <div className="relative">
-            <select
-              value={loket}
-              onChange={(e) => ubahLoket(e.target.value)}
-              aria-label="Nomor loket"
-              title={loketAkun ? `Loket bawaan akun: ${loketAkun}. Boleh diganti sesuai loket tempat Anda bertugas.` : 'Pilih loket tempat Anda bertugas'}
-              className="appearance-none rounded-xl border border-slate-200 bg-white pl-5 pr-11 py-2.5 font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
-            >
-              <option value="">Pilih Loket</option>
-              {/* Jumlah loket di Dinsos: 5 (ubah JUMLAH_LOKET di atas bila bertambah/berkurang) */}
-              {Array.from({ length: JUMLAH_LOKET }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
-            </select>
-            <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-600" />
-          </div>
-          {/* Nyalakan/matikan suara (bunyi antrean baru + pengumuman panggilan) */}
-          <button
-            onClick={ubahSuara}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 font-semibold transition ${suaraAktif ? 'border-[#1976d2] text-[#1565c0] bg-blue-50/60 hover:bg-blue-50' : 'border-slate-300 text-slate-600 bg-white hover:bg-slate-50'}`}
-            title="Bunyi pemberitahuan saat ada antrean baru"
-          >
-            {suaraAktif ? <Volume2 size={20} /> : <VolumeX size={20} />} Suara {suaraAktif ? 'Nyala' : 'Mati'}
-          </button>
-        </div>
-      </div>
+    <div className="p-4 md:p-6 max-w-7xl mx-auto flex flex-col gap-5 lg:block lg:space-y-5">
+      {/* ===== JUDUL + SAPAAN + JAM BERJALAN + pilihan loket & suara, semuanya dalam SATU banner ringkas
+           (judul halaman digabung ke banner supaya tombol kerja di bawah tetap terlihat tanpa scroll) ===== */}
+      <BannerSapaan
+        ringkas
+        judul="Dashboard Pelayanan"
+        nama={user?.profile?.nama || 'Petugas'}
+        subjudul="Daftar antrean diperbarui otomatis setiap 5 detik."
+        aksi={(
+          <>
+              {/* Pilihan nomor loket komputer ini (dibacakan & tampil di layar TV) */}
+              <div className="relative">
+                <select
+                  value={loket}
+                  onChange={(e) => ubahLoket(e.target.value)}
+                  aria-label="Nomor loket"
+                  title={loketAkun ? `Loket bawaan akun: ${loketAkun}. Boleh diganti sesuai loket tempat Anda bertugas.` : 'Pilih loket tempat Anda bertugas'}
+                  className="appearance-none rounded-xl border-0 bg-white pl-4 pr-10 py-2 font-bold text-[#0d47a1] shadow-sm focus:outline-none focus:ring-4 focus:ring-white/40"
+                >
+                  <option value="">Pilih Loket</option>
+                  {/* Jumlah loket di Dinsos: 5 (ubah JUMLAH_LOKET di atas bila bertambah/berkurang) */}
+                  {Array.from({ length: JUMLAH_LOKET }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
+                </select>
+                <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#0d47a1]" />
+              </div>
+              {/* Nyalakan/matikan suara (bunyi antrean baru + pengumuman panggilan) */}
+              <button
+                onClick={ubahSuara}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-semibold transition ${suaraAktif ? 'border-white/50 bg-white/15 text-white hover:bg-white/25' : 'border-white/30 bg-black/10 text-blue-100 hover:bg-white/10'}`}
+                title="Bunyi pemberitahuan saat ada antrean baru"
+              >
+                {suaraAktif ? <Volume2 size={20} /> : <VolumeX size={20} />} Suara {suaraAktif ? 'Nyala' : 'Mati'}
+              </button>
+          </>
+        )}
+      />
 
       {/* Peringatan jika nomor loket belum dipilih: tanpa ini panggilan TIDAK tampil di layar TV */}
       {!loket && (
         <div className="bg-red-50 border-2 border-red-200 rounded-xl p-3 flex items-start gap-3 text-sm font-semibold text-red-700">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-          <span>Pilih nomor loket dulu di kanan atas (kotak &quot;Pilih Loket&quot;), supaya nomor yang dipanggil tampil di layar TV.</span>
+          <span>Pilih nomor loket dulu di banner biru atas (kotak &quot;Pilih Loket&quot;), supaya nomor yang dipanggil tampil di layar TV.</span>
         </div>
       )}
 
       <PesanGagal pesan={errorMessage} onCobaLagi={fetchData} />
+
+
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* ===== KIRI: ANTREAN YANG SEDANG SAYA TANGANI ===== */}
         {/* Saat memegang antrean kartu ini dibuat LEBIH LEBAR (3/5 layar) supaya tulisan tidak patah-patah
             dan semua tombol terlihat tanpa scroll (masukan uji coba 10 Des 2026) */}
         <div className={milikSaya ? 'lg:col-span-3' : 'lg:col-span-2'}>
-          <div className={`rounded-2xl overflow-hidden bg-white ${milikSaya ? 'shadow-lg shadow-blue-100 ring-1 ring-blue-100' : 'shadow-sm border-2 border-dashed border-slate-300'}`}>
+          <div className={`rounded-2xl overflow-clip bg-white ${milikSaya ? 'shadow-lg shadow-blue-100 ring-1 ring-blue-100' : 'shadow-sm border-2 border-dashed border-slate-300'}`}>
             {/* Kepala kartu: biru gradasi saat memegang antrean, biru muda saat kosong */}
             <div className={`flex items-center gap-3 px-5 py-3 ${milikSaya ? 'bg-gradient-to-r from-[#0d5bc4] to-[#1e88e5] text-white' : 'bg-blue-50/70 border-b border-blue-100 text-[#0f1e33]'}`}>
               <Megaphone size={22} className={milikSaya ? 'text-white' : 'text-[#1565c0]'} />

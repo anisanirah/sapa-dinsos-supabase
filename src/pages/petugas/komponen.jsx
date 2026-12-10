@@ -10,7 +10,10 @@ import { Hand, CalendarDays, Clock } from 'lucide-react'
 import { WARNA_STATUS, labelStatus } from '../../lib/antrean'
 
 // Banner sapaan + jam berjalan
-export function BannerSapaan({ nama, subjudul }) {
+// ringkas = true -> versi pendek satu baris (dipakai Dashboard Pelayanan supaya tombol kerja tetap terlihat)
+// judul (opsional, versi ringkas) -> label kecil nama halaman di atas sapaan
+// aksi  (opsional, versi ringkas) -> tombol/pilihan tambahan di kanan jam (misal pilihan loket & suara)
+export function BannerSapaan({ nama, subjudul, ringkas = false, judul, aksi }) {
   // Jam berjalan: diperbarui setiap 1 detik
   const [waktu, setWaktu] = useState(new Date())
   useEffect(() => {
@@ -21,6 +24,40 @@ export function BannerSapaan({ nama, subjudul }) {
   // Pilih sapaan sesuai jam
   const jam = waktu.getHours()
   const sapaan = jam < 11 ? 'Selamat Pagi' : jam < 15 ? 'Selamat Siang' : jam < 18 ? 'Selamat Sore' : 'Selamat Malam'
+
+  // Versi RINGKAS: sapaan + tanggal di kiri, jam berjalan di kanan, tinggi sekitar setengah banner biasa
+  if (ringkas) {
+    return (
+      <div className="grain relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d5bc4] to-[#3d8fe6] text-white shadow-md">
+        {/* Hiasan gelombang samar */}
+        <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 45 C 150 10, 300 60, 450 30 C 520 15, 570 25, 600 20 L 600 60 L 0 60 Z" fill="#ffffff" opacity="0.10" />
+        </svg>
+        <div className="relative flex flex-wrap items-center gap-x-6 gap-y-1 px-5 sm:px-6 py-3">
+          {/* Kiri: sapaan + tanggal */}
+          <div className="min-w-[16rem] flex-1">
+            {judul && <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-100">{judul}</div>}
+            <h2 className="flex items-center gap-2 text-lg sm:text-2xl font-extrabold leading-tight">
+              <span className="truncate">{sapaan}, {nama}</span> <Hand className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+            </h2>
+            <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-sm text-blue-50">
+              <CalendarDays size={15} className="shrink-0" />
+              {waktu.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+              {subjudul && <span className="hidden 2xl:inline">· {subjudul}</span>}
+            </div>
+          </div>
+          {/* Kanan: jam berjalan (real time) */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Clock strokeWidth={2} className="w-5 h-5 sm:w-6 sm:h-6" />
+            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums">{waktu.toLocaleTimeString('id-ID', { hour12: false })}</span>
+            <span className="self-end pb-1 text-xs sm:text-sm text-blue-50">WIB</span>
+          </div>
+          {/* Tombol tambahan di paling kanan */}
+          {aksi && <div className="flex shrink-0 flex-wrap items-center gap-2">{aksi}</div>}
+        </div>
+      </div>
+    )
+  }
 
   return (
     // Banner biru bergradasi dengan hiasan gelombang di bagian bawah
