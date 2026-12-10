@@ -4,9 +4,9 @@
 // Memakai fitur bawaan browser (gratis, tanpa file audio):
 //   1. Web Audio API  -> bunyi "ding-dong" sebelum pengumuman
 //   2. Web Speech API -> membacakan kalimat dalam bahasa Indonesia, misalnya:
-//      "Nomor antrean sembilan puluh enam. Silakan menuju loket dua."
-//      Nomor dibaca sebagai bilangan utuh (096 -> "sembilan puluh enam") tanpa "nol" di depan,
-//      supaya tidak ada jeda yang janggal (masukan Pak Deri, uji coba 10 Desember 2026).
+//      "Nomor antrean nol sembilan enam. Silakan menuju loket dua."
+//      Nomor dibaca PER ANGKA ("nol nol satu") seperti semula, tetapi TANPA koma di antara angka
+//      supaya dibaca menyambung tanpa jeda (masukan Pak Deri & Ani, uji coba 10 Desember 2026).
 // Pengumuman dibunyikan oleh halaman LAYAR ANTREAN (/layar) yang tampil di TV ruang tunggu
 // (laptop + kabel HDMI), TANPA menyebut nama pengunjung (privasi).
 // Komputer loket tidak ikut membacakan panggilan agar suara tidak dobel.
@@ -44,13 +44,13 @@ export function terbilang(n) {
   return String(n).split('').map((c) => ANGKA[Number(c)]).join(' ')
 }
 
-// Cara menyebut nomor antrean saat dipanggil:
-// - nomor angka saja ("096") -> "sembilan puluh enam" (angka nol di depan tidak dibaca)
-// - nomor berhuruf (misal "A12") -> per huruf/angka seperti sebelumnya
+// Cara menyebut nomor antrean saat dipanggil: per angka, disambung spasi (tanpa koma = tanpa jeda)
+// "001" -> "nol nol satu", "096" -> "nol sembilan enam", "A12" -> "A satu dua"
+// (fungsi terbilang di atas disimpan bila suatu saat ingin dibaca "sembilan puluh enam")
 export function sebutNomor(nomor) {
-  const teks = String(nomor || '').trim()
-  if (/^\d+$/.test(teks)) return terbilang(Number(teks))
-  return ejaNomor(teks)
+  return String(nomor || '').trim().split('')
+    .map((c) => (/\d/.test(c) ? ANGKA[Number(c)] : c.toUpperCase()))
+    .join(' ')
 }
 
 // Mengubah nomor "001" menjadi "nol, nol, satu" (dibaca per angka; huruf, bila ada, dibaca per huruf).
