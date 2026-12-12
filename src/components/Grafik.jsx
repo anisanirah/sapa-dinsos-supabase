@@ -268,3 +268,78 @@ export function KartuGrafik({ judul, keterangan, baris, seriSemua = ['diterima',
     </section>
   )
 }
+
+// ---------- GRAFIK TREN (kolom tegak per hari / per jam / per bulan) ----------
+// kolom: [{ label, sub?, nilai: { diterima, ditolak, tidak_hadir, diproses, menunggu } }] berurutan waktu
+// Setiap kolom bertumpuk: diterima (bawah) -> ditolak -> tidak hadir -> lainnya (diproses + menunggu).
+// Kolom tumbuh dari bawah satu per satu (animasi), angka total tampil di atas kolom.
+export function GrafikTren({ kolom, kosong = 'Belum ada data pada periode ini.' }) {
+  // Urutan tumpukan dari bawah ke atas
+  const URUT = ['diterima', 'ditolak', 'tidak_hadir', 'diproses', 'menunggu']
+  const jumlah = (k) => URUT.reduce((a, s) => a + (k.nilai[s] || 0), 0)
+  const maks = Math.max(1, ...kolom.map(jumlah))
+  const total = kolom.reduce((a, k) => a + jumlah(k), 0)
+  const mulai = useMulaiAnimasi(kolom.map((k) => `${k.label}:${jumlah(k)}`).join('|'))
+  // Garis bantu horizontal (0, 1/2, maks)
+  const garis = [maks, Math.round(maks / 2), 0]
+
+  if (!total) {
+    return <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{kosong}</p>
+  }
+
+  return (
+    <div className="flex gap-2">
+      {/* Sumbu kiri: angka garis bantu */}
+      <div className="flex h-56 shrink-0 flex-col justify-between pb-0 text-right text-[11px] font-semibold tabular-nums text-slate-400">
+        {garis.map((g, i) => <span key={i} className="-translate-y-1/2 first:translate-y-0 last:translate-y-0">{g}</span>)}
+      </div>
+      {/* Area kolom: bisa digeser ke samping bila kolomnya banyak */}
+      <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+        <div className="relative" style={{ minWidth: `${kolom.length * 34}px` }}>
+          {/* Garis bantu */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-56">
+            {garis.map((_, i) => (
+              <div key={i} className="absolute inset-x-0 border-t border-dashed border-slate-200" style={{ top: `${(i / (garis.length - 1)) * 100}%` }} />
+            ))}
+          </div>
+          {/* Kolom-kolom */}
+          <div className="relative flex h-56 items-end gap-1.5">
+            {kolom.map((k, i) => {
+              const n = jumlah(k)
+              return (
+                <div key={k.label} className="group relative flex h-full min-w-[26px] flex-1 flex-col items-center justify-end">
+                  {/* Angka total di atas kolom */}
+                  {n > 0 && (
+                    <span className="mb-1 text-[11px] font-extrabold tabular-nums text-[#0f1e33] transition-opacity duration-500" style={{ opacity: mulai ? 1 : 0, transitionDelay: `${0.4 + Math.min(i, 30) * 0.03}s` }}>{n}</span>
+                  )}
+                  {/* Kolom bertumpuk, tumbuh dari bawah */}
+                  <div
+                    className="flex w-full max-w-[44px] flex-col-reverse overflow-hidden rounded-t-lg"
+                    style={{
+                      height: mulai ? `${(n / maks) * 100}%` : '0%',
+                      transition: `height .9s cubic-bezier(.2,.8,.2,1) ${Math.min(i, 30) * 0.03}s`,
+                    }}
+                    title={`${k.label}${k.sub ? ` ${k.sub}` : ''}: ${n} pengunjung`}
+                  >
+                    {URUT.map((s) => (k.nilai[s] || 0) > 0 && (
+                      <div key={s} style={{ height: `${(k.nilai[s] / n) * 100}%`, background: `linear-gradient(180deg, ${SERI[s].warna}, ${SERI[s].gelap})` }} />
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {/* Label di bawah kolom */}
+          <div className="mt-1.5 flex gap-1.5 border-t border-slate-200 pt-1.5">
+            {kolom.map((k) => (
+              <div key={k.label} className="min-w-[26px] flex-1 text-center leading-tight">
+                <div className="text-[11px] font-bold text-slate-600">{k.label}</div>
+                {k.sub && <div className="text-[10px] text-slate-400">{k.sub}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

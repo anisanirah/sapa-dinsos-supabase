@@ -205,7 +205,8 @@ export default function ProfilSaya() {
 
   // Nama peran yang tampil di bawah nama
   const namaPeran = userRole === 'petugas_pendaftaran' ? 'Petugas Pendaftaran'
-    : userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan' : 'Pengunjung'
+    : userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan'
+      : userRole === 'pemantau' ? 'Pemantau' : 'Pengunjung'
 
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">

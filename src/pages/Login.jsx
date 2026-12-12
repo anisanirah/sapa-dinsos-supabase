@@ -38,6 +38,8 @@ const HALAMAN_ROLE = {
   pengunjung: '/',
   petugas_pendaftaran: '/petugas',
   petugas_pelayanan: '/petugas',
+  // Akun pemantau langsung ke halaman Pemantauan
+  pemantau: '/pemantauan',
 }
 
 // Versi Supabase: fitur Lupa Password sudah berjalan (email dikirim lewat Supabase Auth + Gmail SMTP),

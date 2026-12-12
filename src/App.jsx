@@ -52,6 +52,7 @@ import RiwayatPerubahan from './pages/RiwayatPerubahan'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
+// Akun pemantau (pimpinan / pembuat sistem): hanya melihat halaman Pemantauan
 
 // 7. Layout utama: TopBar + Sidebar + konten
 function AppLayout({ children }) {
@@ -105,6 +106,7 @@ function AppRoutes() {
     if (!user) return '/login'
     const role = user.profile?.role || localStorage.getItem('userRole')
     if (ROLE_PETUGAS.includes(role)) return '/petugas'
+    if (role === 'pemantau') return '/pemantauan'
     return '/'
   }
 
@@ -135,6 +137,10 @@ function AppRoutes() {
       <Route path="/data-kunjungan" element={<Halaman roles={ROLE_PETUGAS}><DataKunjungan /></Halaman>} />
       <Route path="/usulan-ditolak" element={<Halaman roles={ROLE_PETUGAS}><UsulanDitolak /></Halaman>} />
       <Route path="/riwayat-perubahan" element={<Halaman roles={ROLE_PETUGAS}><RiwayatPerubahan /></Halaman>} />
+
+      {/* --- PEMANTAU --- */}
+      {/* Pemantauan dari jauh: isi sama dengan Data Kunjungan (grafik, tren, tabel, unduh), HANYA MELIHAT */}
+      <Route path="/pemantauan" element={<Halaman roles={['pemantau']}><DataKunjungan mode="pemantauan" /></Halaman>} />
 
       {/* --- SEMUA ROLE YANG SUDAH LOGIN --- */}
       {/* Informasi Pelayanan: hanya pengunjung & petugas pendaftaran (petugas pelayanan tidak memerlukannya) */}

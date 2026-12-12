@@ -26,7 +26,8 @@ import {
   ClipboardList,    // Ikon untuk Data Kunjungan
   MonitorPlay,      // Ikon untuk Layar Antrean (TV)
   PanelLeftClose,   // Ikon tombol menciutkan sidebar
-  PanelLeftOpen     // Ikon tombol melebarkan sidebar
+  PanelLeftOpen,    // Ikon tombol melebarkan sidebar
+  Activity          // Ikon untuk Pemantauan (akun pemantau)
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -170,6 +171,12 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       roles: ['petugas_pendaftaran', 'petugas_pelayanan']  // Rekap permohonan per jenis layanan
     },
     {
+      path: '/pemantauan',
+      label: 'Pemantauan',
+      icon: Activity,
+      roles: ['pemantau']  // Akun pemantau (pimpinan / pembuat sistem): grafik & data, hanya melihat
+    },
+    {
       path: '/data-kunjungan',
       label: 'Data Kunjungan',
       icon: ClipboardList,
@@ -182,7 +189,7 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       path: '/layar',
       label: 'Layar Antrean (TV)',
       icon: MonitorPlay,
-      roles: ['petugas_pendaftaran', 'petugas_pelayanan'],
+      roles: ['petugas_pendaftaran', 'petugas_pelayanan', 'pemantau'],
       tabBaru: true  // Dibuka di tab baru agar dashboard petugas tetap terbuka
     },
     {
@@ -195,7 +202,7 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       path: '/pengaturan',
       label: 'Pengaturan Akun',
       icon: Settings,
-      roles: ['pengunjung', 'petugas_pendaftaran', 'petugas_pelayanan']
+      roles: ['pengunjung', 'petugas_pendaftaran', 'petugas_pelayanan', 'pemantau']
     }
   ]
 
@@ -233,7 +240,8 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
 
   // Nama peran yang mudah dibaca
   const namaPeran = userRole === 'petugas_pendaftaran' ? 'Petugas Pendaftaran'
-    : userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan' : 'Pengunjung'
+    : userRole === 'petugas_pelayanan' ? 'Petugas Pelayanan'
+      : userRole === 'pemantau' ? 'Pemantau' : 'Pengunjung'
 
   // 17. Return JSX: Struktur tampilan sidebar
   return (
