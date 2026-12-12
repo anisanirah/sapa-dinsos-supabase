@@ -33,6 +33,11 @@ export default function ProtectedRoute({ children, allowedRoles }) {
       if (userRole === 'petugas_pendaftaran' || userRole === 'petugas_pelayanan') {
         return <Navigate to="/petugas" replace />
       }
+      // Akun pemantau hanya punya halaman Pemantauan (tanpa ini, pemantau yang membuka "/"
+      // akan dialihkan ke "/" terus-menerus sehingga layar putih)
+      if (userRole === 'pemantau') {
+        return <Navigate to="/pemantauan" replace />
+      }
       return <Navigate to="/" replace />
     }
   }
