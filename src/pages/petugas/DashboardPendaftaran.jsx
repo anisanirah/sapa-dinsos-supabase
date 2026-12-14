@@ -204,10 +204,8 @@ export default function DashboardPendaftaran() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Dashboard Pendaftaran</h1>
-        <p className="text-gray-500 text-sm mt-1">Meja pendaftaran: scan barcode pengunjung online dan daftarkan pengunjung yang datang langsung.</p>
-      </div>
+      {/* Judul polos "Dashboard Pendaftaran" dihapus (14 Des 2026) karena sudah ada banner sapaan di bawahnya,
+          supaya tampilan lebih rapi. Hanya tampilan yang berubah, data antrean tidak tersentuh. */}
 
       {/* Pesan kuning jika gagal memperbarui data */}
       <PesanGagal pesan={errorMessage} onCobaLagi={fetchData} />
