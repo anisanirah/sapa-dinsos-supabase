@@ -27,6 +27,8 @@ import { pesanError } from '../lib/antrean'
 import { PesanGagal } from './petugas/komponen'
 // Banner judul halaman (sama seperti halaman lain)
 import KepalaHalaman from '../components/KepalaHalaman'
+// Banner biru bersapaan + jam (sama dengan Dashboard Petugas), dipakai di mode Pemantauan
+import { BannerSapaan } from './petugas/komponen'
 // Data akun yang sedang login (nama pengunduh di PDF)
 import { useAuth } from '../context/AuthContext'
 // Pemberitahuan kecil di pojok layar
@@ -280,7 +282,15 @@ export default function DataKunjungan({ mode = 'petugas' }) {
 
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-5">
-      {/* Banner judul */}
+      {/* Banner judul: akun PEMANTAU memakai banner biru bersapaan + jam (senada dengan petugas pelayanan) */}
+      {pemantauan ? (
+        <BannerSapaan
+          ringkas
+          judul="Pemantauan Layanan"
+          nama={user?.profile?.nama || 'Bapak/Ibu'}
+          subjudul={`Hanya melihat · ${teksPeriode(dari, sampai)}`}
+        />
+      ) : (
       <KepalaHalaman
         ikon={pemantauan ? Activity : ClipboardList}
         judul={pemantauan ? 'Pemantauan Layanan' : 'Data Kunjungan'}
@@ -288,6 +298,7 @@ export default function DataKunjungan({ mode = 'petugas' }) {
           ? `Pantau pelayanan Dinas Sosial dari mana saja (hanya melihat) · ${teksPeriode(dari, sampai)}`
           : `Catatan setiap pengunjung beserta hasil pelayanannya · ${teksPeriode(dari, sampai)}`}
       />
+      )}
 
       {/* Pilihan periode + tombol unduh */}
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
@@ -317,13 +328,14 @@ export default function DataKunjungan({ mode = 'petugas' }) {
               <RefreshCw size={13} /> Diperbarui {formatJamWib(diperbarui)}
             </button>
           )}
-          <button onClick={() => unduh('excel')} disabled={!!mengunduh || memuat}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
-            {mengunduh === 'excel' ? <Loader2 size={17} className="animate-spin" /> : <FileSpreadsheet size={17} />} Unduh Semua (Excel)
+          {/* Tombol unduh ringkas: ikon + jenis file (keterangan lengkap muncul saat kursor diarahkan) */}
+          <button onClick={() => unduh('excel')} disabled={!!mengunduh || memuat} title="Unduh semua data (Excel)"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
+            {mengunduh === 'excel' ? <Loader2 size={17} className="animate-spin" /> : <FileSpreadsheet size={17} />} Excel
           </button>
-          <button onClick={() => unduh('pdf')} disabled={!!mengunduh || memuat}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1976d2] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1565c0] disabled:opacity-50">
-            {mengunduh === 'pdf' ? <Loader2 size={17} className="animate-spin" /> : <FileDown size={17} />} Unduh Semua (PDF)
+          <button onClick={() => unduh('pdf')} disabled={!!mengunduh || memuat} title="Unduh semua data (PDF)"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1976d2] px-3.5 py-2.5 text-sm font-bold text-white hover:bg-[#1565c0] disabled:opacity-50">
+            {mengunduh === 'pdf' ? <Loader2 size={17} className="animate-spin" /> : <FileDown size={17} />} PDF
           </button>
         </div>
       </div>

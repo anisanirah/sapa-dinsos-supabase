@@ -4,8 +4,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 // Ikon-ikon dari lucide-react
 import { User, Mail, Phone, MapPin, Save, Edit2, Camera, Upload, Trash2, Loader2, IdCard } from 'lucide-react'
-// Banner judul bersama & lingkaran foto profil
-import KepalaHalaman from '../components/KepalaHalaman'
+// Banner biru halaman & lingkaran foto profil
+import BannerHalaman from '../components/BannerHalaman'
 import FotoProfil from '../components/FotoProfil'
 // Fungsi unggah / hapus foto profil (Supabase Storage)
 import { unggahFotoProfil, hapusFotoProfil, BATAS_FILE_MB } from '../lib/fotoProfil'
@@ -219,18 +219,22 @@ export default function ProfilSaya() {
 
   return (
     <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-      {/* Banner judul + tombol Edit Profil */}
-      <KepalaHalaman
+      {/* Banner biru (senada dengan banner petugas): nama, peran, dan tombol Edit Profil */}
+      <BannerHalaman
         ikon={User}
-        judul="Profil Saya"
-        deskripsi="Kelola foto, nama, dan kontak akun Anda."
+        label="Profil Saya"
+        judul={user?.profile?.nama || user?.name || 'Pengguna'}
+        lencana={
+          <span className="rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold ring-1 ring-white/30">{namaPeran}</span>
+        }
+        keterangan="Kelola foto, nama, dan kontak akun Anda."
         aksi={
           <button
             onClick={() => setIsEditing(!isEditing)}
-            className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 font-bold transition ${
+            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-bold shadow-sm transition ${
               isEditing
-                ? 'border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                : 'bg-[#0d5bc4] text-white shadow-md shadow-blue-200 hover:bg-[#0b4fa9]'
+                ? 'bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25'
+                : 'bg-white text-[#0d5bc4] hover:bg-blue-50'
             }`}
           >
             <Edit2 size={18} />
@@ -239,6 +243,7 @@ export default function ProfilSaya() {
         }
       />
 
+      <div className="h-6" />
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6">
         {/* ===== KARTU FOTO PROFIL ===== */}
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 text-center lg:self-start">
