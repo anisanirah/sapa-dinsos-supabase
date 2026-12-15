@@ -401,6 +401,12 @@ const RUTE = [
   ['POST', /^\/pemantau$/,                     (_, b) => rpc('tambah_pemantau', { p_nama: b?.nama ?? '', p_email: b?.email ?? '', p_nip: b?.nip || null, p_sandi: b?.kata_sandi ?? '', p_kelola: !!b?.kelola })],
   ['PUT',  /^\/pemantau\/([0-9a-f-]{36})\/aktif$/, (m, b) => rpc('atur_aktif_pemantau', { p_id: m[1], p_aktif: !!b?.aktif })],
   ['PUT',  /^\/pemantau\/([0-9a-f-]{36})$/,       (m, b) => rpc('ubah_data_pemantau', { p_id: m[1], p_nama: b?.nama ?? '', p_nip: b?.nip || null })],
+  // Kelola akun petugas (hanya pemantau pengelola, lihat supabase/36_kelola_petugas.sql)
+  ['GET',  /^\/petugas-akun$/,                 () => rpc('daftar_petugas')],
+  ['POST', /^\/petugas-akun$/,                 (_, b) => rpc('tambah_petugas', { p_nama: b?.nama ?? '', p_email: b?.email ?? '', p_nip: b?.nip || null, p_sandi: b?.kata_sandi ?? '', p_peran: b?.peran ?? '', p_loket: b?.loket ? Number(b.loket) : null })],
+  ['PUT',  /^\/petugas-akun\/([0-9a-f-]{36})$/,   (m, b) => rpc('ubah_data_petugas', { p_id: m[1], p_nama: b?.nama ?? '', p_email: b?.email ?? '', p_nip: b?.nip || null, p_peran: b?.peran ?? '', p_loket: b?.loket ? Number(b.loket) : null })],
+  ['PUT',  /^\/petugas-akun\/([0-9a-f-]{36})\/aktif$/, (m, b) => rpc('atur_aktif_petugas', { p_id: m[1], p_aktif: !!b?.aktif })],
+  ['PUT',  /^\/petugas-akun\/([0-9a-f-]{36})\/sandi$/, (m, b) => rpc('atur_sandi_petugas', { p_id: m[1], p_sandi: b?.kata_sandi ?? '' })],
   // Pemantau mengubah NIP-nya sendiri (Profil Saya)
   ['PUT',  /^\/profile\/nip$/,                 (_, b) => rpc('ubah_nip_saya', { p_nip: b?.nip || null })],
   // Penandatangan kolom "Mengetahui" di PDF (baca: petugas & pemantau; ubah: pemantau pengelola)
