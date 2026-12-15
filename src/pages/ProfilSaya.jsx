@@ -98,8 +98,8 @@ export default function ProfilSaya() {
 
     // Daftar data yang berubah (ditampilkan di popup konfirmasi)
     const lama = user?.profile || {}
-    // Akun pemantau juga bisa mengubah NIP sendiri
-    const bisaUbahNip = user?.profile?.role === 'pemantau'
+    // Akun pemantau & petugas bisa mengubah NIP sendiri (pengunjung tidak punya NIP)
+    const bisaUbahNip = ['pemantau', 'petugas_pendaftaran', 'petugas_pelayanan'].includes(user?.profile?.role)
     const label = { nama: 'Nama', no_telp: 'Nomor HP', alamat: 'Alamat', ...(bisaUbahNip ? { nip: 'NIP' } : {}) }
     const berubah = Object.keys(label)
       .filter((k) => (formData[k] || '').trim() !== (lama[k] || '').trim())
@@ -270,7 +270,7 @@ export default function ProfilSaya() {
 
           <h2 className="mt-4 text-xl font-bold text-[#0f1e33]">{formData.nama || 'Pengguna'}</h2>
           <span className="mt-1 inline-block rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-[#1565c0]">{namaPeran}</span>
-          {/* NIP pegawai (hanya untuk akun yang login dengan NIP; tidak bisa diubah sendiri) */}
+          {/* NIP pegawai (bisa diubah lewat Edit Profil) */}
           {user?.profile?.nip && (
             <p className="mt-2 text-sm text-slate-600">
               NIP. <span className="font-semibold tracking-wide">{user.profile.nip}</span>
@@ -418,8 +418,8 @@ export default function ProfilSaya() {
             {errors.no_telp && <p className="mt-1 text-sm text-red-600">{errors.no_telp}</p>}
           </div>
 
-          {/* NIP: hanya tampil & bisa diubah untuk akun pemantau (pimpinan) */}
-          {user?.profile?.role === 'pemantau' && (
+          {/* NIP: tampil & bisa diubah untuk akun pemantau dan petugas (tercetak di PDF laporan) */}
+          {['pemantau', 'petugas_pendaftaran', 'petugas_pelayanan'].includes(user?.profile?.role) && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 NIP <span className="font-normal text-gray-400">(18 angka, boleh kosong)</span>

@@ -271,7 +271,8 @@ export default function DataKunjungan({ mode = 'petugas' }) {
     try {
       const isi = { dari, sampai, data, petugas: hasil.petugas, label }
       if (jenis === 'excel') unduhExcelKunjungan(isi)
-      else await unduhPdfKunjungan(isi, user?.profile?.nama || user?.name)
+      // Kirim nama, NIP, dan peran akun untuk kolom "Dibuat oleh" di PDF
+      else await unduhPdfKunjungan(isi, { nama: user?.profile?.nama || user?.name, nip: user?.profile?.nip, role: user?.profile?.role })
       toast.success(`File ${jenis === 'excel' ? 'Excel' : 'PDF'}${label ? ` (${label})` : ''} berhasil diunduh.`)
     } catch {
       toast.error('Gagal membuat file. Coba lagi.')

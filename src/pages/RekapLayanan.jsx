@@ -207,9 +207,12 @@ export default function RekapLayanan() {
     if (!rekap) return
     setMembuatPdf(true)
     try {
-      await unduhLaporanPdf(rekap, periode, user?.profile?.nama || user?.name)
-    } catch {
-      setGalat('Gagal membuat file PDF. Silakan coba lagi.')
+      // Kirim nama, NIP, dan peran akun untuk kolom "Dibuat oleh" di PDF
+      await unduhLaporanPdf(rekap, periode, { nama: user?.profile?.nama || user?.name, nip: user?.profile?.nip, role: user?.profile?.role })
+    } catch (err) {
+      // Catat penyebabnya di Console (F12) agar mudah dicari bila terjadi lagi
+      console.error('Gagal membuat PDF:', err)
+      setGalat('Gagal membuat file PDF. Tekan Ctrl+F5 (muat ulang) lalu coba lagi.')
     } finally {
       setMembuatPdf(false)
     }
