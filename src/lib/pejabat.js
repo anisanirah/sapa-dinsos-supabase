@@ -26,3 +26,19 @@ export async function ambilPenandatangan() {
   }
   return KEPALA_DINAS
 }
+
+// Nama jabatan pembuat laporan sesuai peran akun
+const JABATAN_PERAN = {
+  petugas_pendaftaran: 'Petugas Pendaftaran',
+  petugas_pelayanan: 'Petugas Pelayanan',
+  pemantau: 'Pemantau',
+}
+
+// Merapikan data pembuat laporan (kolom "Dibuat oleh").
+// Menerima teks nama saja (cara lama) ATAU objek { nama, nip, role } (cara baru).
+// Nama & NIP diambil dari akun yang login, jadi bisa diubah lewat Profil Saya / Kelola Petugas.
+export function dataPembuat(x) {
+  if (!x) return { nama: '', nip: '', jabatan: 'Petugas' }
+  if (typeof x === 'string') return { nama: x, nip: '', jabatan: 'Petugas' }
+  return { nama: x.nama || '', nip: x.nip || '', jabatan: JABATAN_PERAN[x.role] || 'Petugas' }
+}

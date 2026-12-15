@@ -17,7 +17,7 @@ import { buatXlsx, unduhBlob } from './excel'
 // Fungsi gambar grafik PDF (batang, donat, kotak angka, kotak penjelasan)
 import { WARNA, angka, persen, judulGrafik, kotakAngka, batangMendatar, batangTegak, donat, kotakPenjelasan } from './grafikPdf'
 // Nama & NIP Kepala Dinas untuk kolom tanda tangan "Mengetahui"
-import { ambilPenandatangan } from './pejabat'
+import { ambilPenandatangan, dataPembuat } from './pejabat'
 
 // Data instansi untuk kop surat PDF
 const INSTANSI = {
@@ -363,7 +363,11 @@ function judulBagianKunjungan(doc, x, y, teks) {
   doc.text(teks, x + 4, y)
   doc.setTextColor(0, 0, 0)
 }
-export async function unduhPdfKunjungan({ dari, sampai, data, petugas, label = '' }, namaPengunduh) {
+// namaPengunduh: data akun yang mengunduh ({ nama, nip, role } atau teks nama saja)
+export async function unduhPdfKunjungan({ dari, sampai, data, petugas, label = '' }, dataPengunduh) {
+  // Nama, NIP, dan jabatan pembuat laporan (kolom "Dibuat oleh")
+  const pembuat = dataPembuat(dataPengunduh)
+  const namaPengunduh = pembuat.nama
   // Muat pustaka PDF hanya saat dibutuhkan
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' })
@@ -461,11 +465,23 @@ export async function unduhPdfKunjungan({ dari, sampai, data, petugas, label = '
   doc.text('Dibuat oleh,', kiri, y, { align: 'center' })
   doc.text('Mengetahui,', kanan, y, { align: 'center' })
   y += 4.5
-  doc.text('Petugas', kiri, y, { align: 'center' })
+  doc.text(pembuat.jabatan, kiri, y, { align: 'center' })
   doc.text(pejabat.jabatan, kanan, y, { align: 'center' })
   y += 22
   doc.setFont('helvetica', 'bold')
   doc.text(namaPengunduh || '(..............................)', kiri, y, { align: 'center' })
+  // Garis bawah nama pembuat + NIP (bila akun punya NIP)
+  if (namaPengunduh) {
+    const lebarPembuat = doc.getTextWidth(namaPengunduh)
+    doc.setLineWidth(0.3)
+    doc.setDrawColor(0, 0, 0)
+    doc.line(kiri - lebarPembuat / 2, y + 0.8, kiri + lebarPembuat / 2, y + 0.8)
+  }
+  if (pembuat.nip) {
+    doc.setFont('helvetica', 'normal')
+    doc.text(`NIP. ${pembuat.nip}`, kiri, y + 5, { align: 'center' })
+    doc.setFont('helvetica', 'bold')
+  }
   doc.text(pejabat.nama, kanan, y, { align: 'center' })
   const lebarNama = doc.getTextWidth(pejabat.nama)
   doc.setLineWidth(0.3)

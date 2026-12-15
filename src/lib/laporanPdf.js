@@ -18,7 +18,7 @@
 // Fungsi gambar grafik PDF (batang, donat, kotak penjelasan)
 import { WARNA, judulGrafik, batangMendatar, donat, kotakPenjelasan } from './grafikPdf'
 // Nama & NIP Kepala Dinas untuk kolom tanda tangan "Mengetahui"
-import { ambilPenandatangan } from './pejabat'
+import { ambilPenandatangan, dataPembuat } from './pejabat'
 
 // Warna tema SAPA DINSOS (biru dinsos) dalam format RGB
 const BIRU = [25, 118, 210]
@@ -88,8 +88,10 @@ function pastikanRuang(doc, y, butuh) {
 // Fungsi utama: membuat & mengunduh PDF
 // rekap       : hasil fungsi rekap_layanan (dari, sampai, total, layanan[])
 // jenisPeriode: 'hari' | 'bulan' | 'pilih-bulan' | 'rentang'
-// namaPetugas : nama akun yang mencetak
+// namaPetugas : data akun yang mencetak ({ nama, nip, role } atau teks nama saja)
 export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
+  // Nama, NIP, dan jabatan pembuat laporan (kolom "Dibuat oleh")
+  const pembuat = dataPembuat(namaPetugas)
   // Muat pustaka PDF hanya saat dibutuhkan (agar aplikasi tetap ringan)
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
@@ -147,7 +149,7 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
     body: [
       ['Jenis laporan', ':', NAMA_JENIS[jenisPeriode] || 'Rentang tanggal'],
       ['Periode', ':', periode],
-      ['Dicetak oleh', ':', namaPetugas || '-'],
+      ['Dicetak oleh', ':', pembuat.nama || '-'],
       ['Waktu cetak', ':', waktuCetak],
     ],
   })
@@ -311,11 +313,23 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   doc.text('Dibuat oleh,', kiri, y, { align: 'center' })
   doc.text('Mengetahui,', kanan, y, { align: 'center' })
   y += 4.5
-  doc.text('Petugas', kiri, y, { align: 'center' })
+  doc.text(pembuat.jabatan, kiri, y, { align: 'center' })
   doc.text(pejabat.jabatan, kanan, y, { align: 'center' })
   y += 17
   doc.setFont('helvetica', 'bold')
-  doc.text(namaPetugas || '(..............................)', kiri, y, { align: 'center' })
+  doc.text(pembuat.nama || '(..............................)', kiri, y, { align: 'center' })
+  // Garis bawah nama pembuat + NIP (bila akun punya NIP)
+  if (pembuat.nama) {
+    const lebarPembuat = doc.getTextWidth(pembuat.nama)
+    doc.setLineWidth(0.3)
+    doc.setDrawColor(...HITAM)
+    doc.line(kiri - lebarPembuat / 2, y + 0.8, kiri + lebarPembuat / 2, y + 0.8)
+  }
+  if (pembuat.nip) {
+    doc.setFont('helvetica', 'normal')
+    doc.text(`NIP. ${pembuat.nip}`, kiri, y + 5, { align: 'center' })
+    doc.setFont('helvetica', 'bold')
+  }
   doc.text(pejabat.nama, kanan, y, { align: 'center' })
   // Garis bawah nama pejabat
   const lebarNama = doc.getTextWidth(pejabat.nama)
