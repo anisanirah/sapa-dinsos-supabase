@@ -17,6 +17,8 @@ import ProtectedRoute from './components/ProtectedRoute'
 
 // 4. Import komponen layout (Sidebar dan TopBar)
 import Sidebar from './components/Sidebar'
+// Label kecil penanda website demo
+import TandaDemo from './components/TandaDemo'
 import TopBar from './components/TopBar'
 
 // 5. Halaman publik (tidak perlu login)
@@ -49,6 +51,8 @@ import UsulanDitolak from './pages/UsulanDitolak'
 import DataKunjungan from './pages/DataKunjungan'
 // Halaman riwayat perubahan data (audit log) untuk petugas
 import RiwayatPerubahan from './pages/RiwayatPerubahan'
+// Halaman Kelola Akun Pemantau (hanya pemantau pengelola, misalnya Ibu Sekdis)
+import KelolaPemantau from './pages/KelolaPemantau'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
@@ -141,6 +145,8 @@ function AppRoutes() {
       {/* --- PEMANTAU --- */}
       {/* Pemantauan dari jauh: isi sama dengan Data Kunjungan (grafik, tren, tabel, unduh), HANYA MELIHAT */}
       <Route path="/pemantauan" element={<Halaman roles={['pemantau']}><DataKunjungan mode="pemantauan" /></Halaman>} />
+      {/* Tambah / nonaktifkan / atur ulang sandi akun pemantau (halaman memeriksa hak kelola) */}
+      <Route path="/kelola-pemantau" element={<Halaman roles={['pemantau']}><KelolaPemantau /></Halaman>} />
 
       {/* --- SEMUA ROLE YANG SUDAH LOGIN --- */}
       {/* Informasi Pelayanan: hanya pengunjung & petugas pendaftaran (petugas pelayanan tidak memerlukannya) */}
@@ -165,6 +171,8 @@ export default function App() {
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
+      {/* Label "VERSI DEMO" (hanya muncul di website demo untuk seminar / sidang) */}
+      <TandaDemo />
     </BrowserRouter>
   )
 }
