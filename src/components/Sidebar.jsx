@@ -27,7 +27,8 @@ import {
   MonitorPlay,      // Ikon untuk Layar Antrean (TV)
   PanelLeftClose,   // Ikon tombol menciutkan sidebar
   PanelLeftOpen,    // Ikon tombol melebarkan sidebar
-  Activity          // Ikon untuk Pemantauan (akun pemantau)
+  Activity,         // Ikon untuk Pemantauan (akun pemantau)
+  UserCog           // Ikon untuk Kelola Akun Pemantau
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -177,6 +178,13 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       roles: ['pemantau']  // Akun pemantau (pimpinan / pembuat sistem): grafik & data, hanya melihat
     },
     {
+      path: '/kelola-pemantau',
+      label: 'Kelola Pemantau',
+      icon: UserCog,
+      roles: ['pemantau'],
+      kelola: true  // Hanya muncul untuk pemantau pengelola (misalnya Ibu Sekdis)
+    },
+    {
       path: '/data-kunjungan',
       label: 'Data Kunjungan',
       icon: ClipboardList,
@@ -214,6 +222,8 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
   const filteredMenu = menuItems.filter(item => {
     // Jika menu tidak punya properti roles, tampilkan untuk semua
     if (!item.roles) return true
+    // Menu khusus pengelola akun pemantau
+    if (item.kelola && !user?.profile?.kelola_pemantau) return false
     // Tampilkan menu hanya jika userRole ada di array roles
     return item.roles.includes(userRole)
   })
