@@ -7,11 +7,18 @@
 //   Kop surat Dinas Sosial (teks, tanpa logo) -> Judul & periode -> Keterangan laporan
 //   A. Ringkasan          -> jumlah usulan diterima, daftar online / langsung
 //   B. Rincian per jenis layanan (tabel, diurutkan dari yang terbanyak) + baris jumlah
-//   C. Grafik jumlah usulan diterima per layanan (batang mendatar)
+//   C. Grafik (masukan Dinsos 15 Des 2026: rapi, rinci, mudah dijelaskan):
+//        C.1 batang mendatar usulan diterima per layanan (angka + persen, garis bantu)
+//        C.2 donat cara daftar (online / langsung) + kotak penjelasan siap dibacakan
 //   D. Catatan            -> penjelasan cara menghitung
 //   Kolom tanda tangan (dibuat oleh petugas, mengetahui pimpinan) + nomor halaman
 // Memakai pustaka jsPDF + jspdf-autotable, dimuat hanya saat tombol "Unduh PDF" ditekan.
 // ========================================
+
+// Fungsi gambar grafik PDF (batang, donat, kotak penjelasan)
+import { WARNA, judulGrafik, batangMendatar, donat, kotakPenjelasan } from './grafikPdf'
+// Nama & NIP Kepala Dinas untuk kolom tanda tangan "Mengetahui"
+import { ambilPenandatangan } from './pejabat'
 
 // Warna tema SAPA DINSOS (biru dinsos) dalam format RGB
 const BIRU = [25, 118, 210]
@@ -218,9 +225,11 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   y = doc.lastAutoTable.finalY + 10
 
   // ===== C. GRAFIK =====
+  // Grafik selalu dimulai di halaman baru agar utuh dan mudah ditunjukkan saat presentasi
   const adaIsi = urut.filter((l) => l.jumlah > 0)
-  y = pastikanRuang(doc, y, 20 + adaIsi.length * 8)
-  y = judulBagian(doc, y, 'C. Grafik Usulan Diterima per Layanan')
+  doc.addPage()
+  y = 25
+  y = judulBagian(doc, y, 'C. Grafik')
   y += 3
   if (adaIsi.length === 0) {
     doc.setFont('helvetica', 'italic')
@@ -229,28 +238,42 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
     doc.text('Belum ada usulan yang diterima pada periode ini.', MARGIN, y + 2)
     y += 10
   } else {
-    const maks = Math.max(...adaIsi.map((l) => l.jumlah))
-    const lebarLabel = 48
-    const lebarBatang = LEBAR - MARGIN * 2 - lebarLabel - 16
-    adaIsi.forEach((l) => {
-      y = pastikanRuang(doc, y, 9)
-      // Nama layanan di kiri
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8.5)
-      doc.setTextColor(...HITAM)
-      doc.text(doc.splitTextToSize(l.nama_layanan, lebarLabel - 2)[0], MARGIN, y + 3.6)
-      // Batang hijau sepanjang jumlah usulan diterima
-      const x0 = MARGIN + lebarLabel
-      doc.setFillColor(241, 245, 249)
-      doc.roundedRect(x0, y, lebarBatang, 5, 1, 1, 'F')
-      doc.setFillColor(16, 185, 129)
-      doc.rect(x0, y, (l.jumlah / maks) * lebarBatang, 5, 'F')
-      // Angka di ujung kanan batang
-      doc.setFont('helvetica', 'bold')
-      doc.text(angka(l.jumlah), x0 + lebarBatang + 3, y + 3.8)
-      y += 8
+    const lebarIsi = LEBAR - MARGIN * 2
+    // C.1 Batang mendatar: usulan diterima per layanan (diurutkan dari terbanyak)
+    y = judulGrafik(doc, MARGIN, y, 'C.1  Usulan Diterima per Jenis Layanan',
+      'Panjang batang = jumlah usulan diterima; angka dalam kurung = persentase dari seluruh usulan diterima.')
+    y = batangMendatar(doc, {
+      x: MARGIN, y: y + 1, lebar: lebarIsi, lebarLabel: 62, total, jarak: 7, tinggiBatang: 4.8,
+      data: adaIsi.map((l) => ({ label: l.nama_layanan, nilai: [l.on, l.lang] })),
+      seri: [{ nama: 'Daftar online', warna: WARNA.biru }, { nama: 'Langsung di kantor', warna: WARNA.oranye }],
     })
-    y += 6
+    // C.2 Donat: perbandingan cara daftar
+    y = pastikanRuang(doc, y, 62)
+    y = judulGrafik(doc, MARGIN, y + 2, 'C.2  Perbandingan Cara Daftar',
+      'Berapa banyak pengunjung yang mendaftar online dari rumah dibanding datang langsung ke kantor.')
+    y = donat(doc, {
+      x: MARGIN + 8, y: y + 1, r: 18, tebal: 7.5, teksTengah: angka(total), subTengah: 'usulan diterima', lebarKeterangan: 72,
+      data: [
+        { label: 'Daftar online', nilai: totalOnline, warna: WARNA.biru },
+        { label: 'Langsung di kantor', nilai: totalLangsung, warna: WARNA.oranye },
+      ],
+    })
+    // Kalimat penjelasan otomatis (siap dibacakan saat presentasi)
+    const kedua = adaIsi[1]
+    const tigaTeratas = adaIsi.slice(0, 3).reduce((a, l) => a + l.jumlah, 0)
+    y = pastikanRuang(doc, y, 34)
+    y = kotakPenjelasan(doc, {
+      x: MARGIN, y, lebar: lebarIsi, judul: 'Penjelasan Grafik',
+      baris: [
+        `Pada periode ini terdapat ${angka(total)} usulan yang diterima (berkas lengkap) dari ${adaIsi.length} jenis layanan.`,
+        `Layanan terbanyak adalah ${adaIsi[0].nama_layanan} dengan ${angka(adaIsi[0].jumlah)} usulan (${persen(adaIsi[0].jumlah, total)})` +
+          (kedua ? `, disusul ${kedua.nama_layanan} dengan ${angka(kedua.jumlah)} usulan (${persen(kedua.jumlah, total)}).` : '.'),
+        adaIsi.length > 3 ? `Tiga layanan teratas mencakup ${persen(tigaTeratas, total)} dari seluruh usulan diterima.` : null,
+        `Sebanyak ${angka(totalLangsung)} usulan (${persen(totalLangsung, total)}) berasal dari pengunjung yang datang langsung ke kantor, ` +
+          `dan ${angka(totalOnline)} usulan (${persen(totalOnline, total)}) dari pendaftaran online.`,
+      ],
+    })
+    y += 4
   }
 
   // ===== D. CATATAN =====
@@ -269,12 +292,18 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
     doc.text(baris, MARGIN + 2, y + 1)
     y += baris.length * 4.4 + 0.8
   })
-  y += 6
+  y += 4
 
   // ===== TANDA TANGAN =====
-  y = pastikanRuang(doc, y, 45)
+  // Data pejabat "Mengetahui" diambil dari database (bisa diubah di halaman Kelola Pemantau)
+  const pejabat = await ambilPenandatangan()
+  // Tanda tangan butuh sekitar 32 mm; jika tidak muat (di atas kaki halaman), pindah halaman
+  if (y + 32 > TINGGI - 16) {
+    doc.addPage()
+    y = 25
+  }
   const kiri = MARGIN + 25
-  const kanan = LEBAR - MARGIN - 35
+  const kanan = LEBAR - MARGIN - 32
   doc.setFontSize(9.5)
   doc.setTextColor(...HITAM)
   doc.text(`Majalengka, ${sekarang.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`, kanan, y, { align: 'center' })
@@ -283,13 +312,18 @@ export async function unduhLaporanPdf(rekap, jenisPeriode, namaPetugas) {
   doc.text('Mengetahui,', kanan, y, { align: 'center' })
   y += 4.5
   doc.text('Petugas', kiri, y, { align: 'center' })
-  doc.text('Kepala Dinas Sosial', kanan, y, { align: 'center' })
-  y += 24
+  doc.text(pejabat.jabatan, kanan, y, { align: 'center' })
+  y += 17
   doc.setFont('helvetica', 'bold')
   doc.text(namaPetugas || '(..............................)', kiri, y, { align: 'center' })
-  doc.text('(..............................................)', kanan, y, { align: 'center' })
+  doc.text(pejabat.nama, kanan, y, { align: 'center' })
+  // Garis bawah nama pejabat
+  const lebarNama = doc.getTextWidth(pejabat.nama)
+  doc.setLineWidth(0.3)
+  doc.setDrawColor(...HITAM)
+  doc.line(kanan - lebarNama / 2, y + 0.8, kanan + lebarNama / 2, y + 0.8)
   doc.setFont('helvetica', 'normal')
-  doc.text('NIP. ......................................', kanan, y + 5, { align: 'center' })
+  if (pejabat.nip) doc.text(`NIP. ${pejabat.nip}`, kanan, y + 5, { align: 'center' })
 
   // ===== KAKI HALAMAN (setiap halaman) =====
   const jumlahHalaman = doc.getNumberOfPages()

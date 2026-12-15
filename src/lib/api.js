@@ -372,6 +372,8 @@ const RUTE = [
     p_catatan: b?.catatan || null,
   })],
   ['PUT',  /^\/antreans\/(\d+)\/tidak-hadir$/,  (m) => rpc('tidak_hadir', { p_id: Number(m[1]) })],
+  // Pengunjung yang DITOLAK hari ini kembali dengan persyaratan lengkap -> masuk antrean paling depan (nomor sama)
+  ['PUT',  /^\/antreans\/(\d+)\/lengkap$/,      (m) => rpc('persyaratan_lengkap', { p_id: Number(m[1]) })],
   // Tampilkan panggilan di layar TV ruang tunggu (saat "Ambil" & "Panggil Ulang")
   ['PUT',  /^\/antreans\/(\d+)\/umumkan$/,      (m, b) => rpc('umumkan_panggilan', { p_id: Number(m[1]), p_loket: Number(b?.loket) })],
   // Petugas pelayanan mengganti jenis layanan antrean yang sedang ia pegang (file SQL 18)
@@ -394,6 +396,17 @@ const RUTE = [
   ['GET',  /^\/data-kunjungan\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('data_kunjungan', { p_dari: m[1], p_sampai: m[2] })],
   ['GET',  /^\/usulan-ditolak\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/, (m) => rpc('daftar_ditolak', { p_dari: m[1], p_sampai: m[2] })],
   ['GET',  /^\/antreans\/(\d+)$/,               (m) => rpc('detail_antrean', { p_id: Number(m[1]) })],
+  // Kelola akun pemantau (hanya pemantau pengelola, misalnya Ibu Sekdis)
+  ['GET',  /^\/pemantau$/,                     () => rpc('daftar_pemantau')],
+  ['POST', /^\/pemantau$/,                     (_, b) => rpc('tambah_pemantau', { p_nama: b?.nama ?? '', p_email: b?.email ?? '', p_nip: b?.nip || null, p_sandi: b?.kata_sandi ?? '', p_kelola: !!b?.kelola })],
+  ['PUT',  /^\/pemantau\/([0-9a-f-]{36})\/aktif$/, (m, b) => rpc('atur_aktif_pemantau', { p_id: m[1], p_aktif: !!b?.aktif })],
+  ['PUT',  /^\/pemantau\/([0-9a-f-]{36})$/,       (m, b) => rpc('ubah_data_pemantau', { p_id: m[1], p_nama: b?.nama ?? '', p_nip: b?.nip || null })],
+  // Pemantau mengubah NIP-nya sendiri (Profil Saya)
+  ['PUT',  /^\/profile\/nip$/,                 (_, b) => rpc('ubah_nip_saya', { p_nip: b?.nip || null })],
+  // Penandatangan kolom "Mengetahui" di PDF (baca: petugas & pemantau; ubah: pemantau pengelola)
+  ['GET',  /^\/penandatangan$/,                () => rpc('penandatangan_laporan')],
+  ['PUT',  /^\/penandatangan$/,                (_, b) => rpc('atur_penandatangan', { p_jabatan: b?.jabatan ?? '', p_nama: b?.nama ?? '', p_nip: b?.nip || null })],
+  ['PUT',  /^\/pemantau\/([0-9a-f-]{36})\/sandi$/, (m, b) => rpc('atur_sandi_pemantau', { p_id: m[1], p_sandi: b?.kata_sandi ?? '' })],
 ]
 
 // Mencari penangan yang cocok dengan metode + alamat, lalu menjalankannya
