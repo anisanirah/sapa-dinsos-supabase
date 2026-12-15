@@ -11,6 +11,8 @@
 //  - Klik "Diterima"     : DILAYANI      -> SELESAI (berkas lengkap, usulan diproses)
 //  - Klik "Tolak"        : DILAYANI      -> SELESAI (syarat belum lengkap, usulan ditolak)
 //  - Klik "Tidak Hadir"  : DIPANGGIL     -> DIBATALKAN (pengunjung tidak datang)
+//  - Klik "Persyaratan Lengkap" (daftar Ditolak Hari Ini): pengunjung yang ditolak kembali dengan
+//    syarat lengkap -> nomor sama, masuk antrean PALING DEPAN (masukan Dinsos 15 Des 2026)
 // Satu petugas hanya memegang SATU antrean. Data diperbarui otomatis setiap 5 detik.
 // ========================================
 // useState = simpan data; useCallback = simpan fungsi; useRef = simpan nilai tanpa render ulang
@@ -18,7 +20,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText,
+  ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText, FileCheck2,
 } from 'lucide-react'
 // Kotak pilihan layanan yang dikelompokkan per jenis (dipakai saat mengubah jenis layanan)
 import PilihLayanan from '../../components/PilihLayanan'
@@ -35,7 +37,11 @@ import { useToast } from '../../components/ToastProvider'
 // Jendela konfirmasi buatan sendiri
 import { useDialog } from '../../components/DialogProvider'
 // Komponen kecil bersama untuk dashboard petugas
-import { BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing } from './komponen'
+import {
+  BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing,
+  // Untuk pengunjung ditolak yang kembali dengan persyaratan lengkap
+  BadgeKembali, lanjutkanPersyaratanLengkap, hariIniWib,
+} from './komponen'
 // Gaya tampilan dashboard petugas
 import '../DashboardPetugas.css'
 // Suara pemanggilan antrean (ding-dong + dibacakan dalam bahasa Indonesia)
@@ -67,6 +73,8 @@ export default function DashboardPelayanan() {
   // Statistik & antrean yang sedang ditangani petugas lain
   const [stats, setStats] = useState(null)
   const [diproses, setDiproses] = useState([])
+  // Usulan yang DITOLAK hari ini (bisa dilanjutkan jika pengunjung kembali dengan persyaratan lengkap)
+  const [ditolakHariIni, setDitolakHariIni] = useState([])
 
   const [loadingAwal, setLoadingAwal] = useState(true)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -99,16 +107,20 @@ export default function DashboardPelayanan() {
   // Ambil 3 data sekaligus: antrean milik saya, daftar terverifikasi, dan statistik
   const fetchData = useCallback(async () => {
     try {
-      const [sayaRes, daftarRes, statsRes] = await Promise.all([
+      const hari = hariIniWib()
+      const [sayaRes, daftarRes, statsRes, ditolakRes] = await Promise.all([
         api.get('/pelayanan/saya'),
         api.get('/pelayanan/daftar'),
         api.get('/dashboard/stats'),
+        // Daftar ditolak hari ini; jika gagal, tidak mengganggu data lain
+        api.get(`/usulan-ditolak/${hari}/${hari}`).catch(() => null),
       ])
       const daftarBaru = daftarRes.data || []
       setMilikSaya(sayaRes.data.antrean)
       setDaftar(daftarBaru)
       setStats(statsRes.data.stats)
       setDiproses(statsRes.data.sedang_diproses || [])
+      if (ditolakRes) setDitolakHariIni(ditolakRes.data?.data || [])
       setErrorMessage(null)
 
       // Bunyi "ting" jika jumlah antrean siap-ambil bertambah
@@ -512,7 +524,7 @@ export default function DashboardPelayanan() {
             <ListOrdered size={26} className="text-[#1565c0] mt-0.5" />
             <div>
               <h3 className="text-xl font-bold text-[#0f1e33]">Antrean Siap Dipanggil ({daftar.length})</h3>
-              <p className="text-slate-500">Urut dari yang paling dulu diverifikasi.</p>
+              <p className="text-slate-500">Urut dari yang paling dulu diverifikasi. Pengunjung yang kembali dengan persyaratan lengkap tampil paling depan.</p>
             </div>
           </div>
           {daftar.length === 0 ? (
@@ -536,6 +548,8 @@ export default function DashboardPelayanan() {
                       {a.desa_kelurahan && <span>• {alamatSingkat(a)}</span>}
                       <BadgeJenis jenis={a.jenis_pendaftaran} />
                       <span>Verifikasi {formatJam(a.waktu_verifikasi)}</span>
+                      {/* Pernah ditolak lalu kembali dengan persyaratan lengkap */}
+                      {a.kembali_lengkap && <BadgeKembali />}
                     </div>
                   </div>
                   <button
@@ -563,6 +577,43 @@ export default function DashboardPelayanan() {
         <StatCard icon={<Users size={26} />} color="red" label="Belum Verifikasi" value={stats?.menunggu ?? 0} sub="Masih di meja pendaftaran" />
       </div>
 
+
+      {/* ===== DITOLAK HARI INI: pengunjung bisa kembali dengan persyaratan lengkap ===== */}
+      {ditolakHariIni.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+          <h3 className="text-lg font-bold text-[#0f1e33]">Ditolak Hari Ini ({ditolakHariIni.length})</h3>
+          <p className="text-sm text-slate-500 mb-3">
+            Jika pengunjung kembali dengan persyaratan lengkap, tekan "Persyaratan Lengkap". Nomornya tetap sama dan masuk antrean paling depan.
+          </p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {ditolakHariIni.map((d) => (
+              <div key={d.id} className="border border-red-100 bg-red-50/30 rounded-xl p-4 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xl font-extrabold text-[#1565c0]">{d.nomor_antrean}</span>
+                  <span className="text-xs text-slate-500">Loket {d.loket || '-'} • {d.petugas || '-'}</span>
+                </div>
+                <div className="text-sm font-semibold text-slate-800 truncate">{d.nama_pengunjung || '-'}</div>
+                <div className="text-xs text-slate-500 truncate">{d.nama_layanan}</div>
+                {d.syarat_kurang?.length > 0 && (
+                  <div className="text-xs text-red-600">Kurang: {d.syarat_kurang.join(', ')}</div>
+                )}
+                <button
+                  onClick={async () => {
+                    const berhasil = await lanjutkanPersyaratanLengkap({
+                      antrean: { id: d.id, nomor_antrean: d.nomor_antrean, nama: d.nama_pengunjung, layanan: d.nama_layanan, syarat_kurang: d.syarat_kurang },
+                      tanya, toast,
+                    })
+                    if (berhasil) fetchData()
+                  }}
+                  className="mt-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center justify-center gap-1"
+                >
+                  <FileCheck2 size={15} /> Persyaratan Lengkap
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ===== ANTREAN YANG SEDANG DITANGANI PETUGAS LAIN ===== */}
       {petugasLain.length > 0 && (

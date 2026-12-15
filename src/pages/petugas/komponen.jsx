@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from 'react'
 // Ikon tangan melambai
 import { Hand, CalendarDays, Clock } from 'lucide-react'
 // Warna & label status antrean
-import { WARNA_STATUS, labelStatus } from '../../lib/antrean'
+import { WARNA_STATUS, labelStatus, pesanError } from '../../lib/antrean'
+// Klien API (penerjemah ke Supabase) untuk tombol "Persyaratan Lengkap"
+import api from '../../lib/api'
 
 // Banner sapaan + jam berjalan
 // ringkas = true -> versi pendek satu baris (dipakai Dashboard Pelayanan supaya tombol kerja tetap terlihat)
@@ -193,6 +195,47 @@ export function bunyiTing() {
     osc.stop(ctx.currentTime + 0.6)
   } catch {
     // Browser tidak mendukung suara: abaikan
+  }
+}
+
+// Tanggal hari ini menurut jam WIB dalam bentuk "2026-12-15" (untuk alamat data hari ini)
+export function hariIniWib() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+}
+
+// Badge kecil untuk pengunjung yang KEMBALI dengan persyaratan lengkap (masukan Dinsos 15 Des 2026)
+export function BadgeKembali() {
+  return (
+    <span className="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+      Kembali • persyaratan lengkap
+    </span>
+  )
+}
+
+// Tombol "Persyaratan Lengkap": pengunjung yang DITOLAK hari ini datang lagi dengan syarat lengkap.
+// Nomor antrean TETAP sama dan langsung masuk antrean PALING DEPAN, tanpa daftar ulang
+// (sehingga dalam satu hari tidak ada nama ganda). Dipakai di meja pendaftaran, loket, dan Usulan Ditolak.
+// antrean: { id, nomor_antrean, nama, layanan, syarat_kurang }
+// Mengembalikan true jika berhasil.
+export async function lanjutkanPersyaratanLengkap({ antrean, tanya, toast }) {
+  // Daftar syarat yang tadi kurang, ditampilkan agar petugas mengecek ulang
+  const kurang = (antrean.syarat_kurang || []).join(', ')
+  const ok = await tanya({
+    varian: 'sukses',
+    judul: 'Persyaratan sudah lengkap?',
+    pesan: (kurang ? `Tadi kurang: ${kurang}. ` : '') +
+      'Pastikan persyaratannya sudah dibawa. Nomor antrean tetap sama dan langsung masuk antrean PALING DEPAN.',
+    antrean: { nomor: antrean.nomor_antrean, nama: antrean.nama, keterangan: antrean.layanan },
+    teksYa: 'Ya, Lanjutkan',
+  })
+  if (!ok) return false // petugas menekan "Batal"
+  try {
+    const res = await api.put(`/antreans/${antrean.id}/lengkap`)
+    toast.success(res.data.message)
+    return true
+  } catch (err) {
+    toast.error(pesanError(err, 'Gagal memproses persyaratan lengkap.'))
+    return false
   }
 }
 

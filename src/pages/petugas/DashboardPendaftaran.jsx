@@ -7,6 +7,8 @@
 //     -> petugas memberikan KARTU NOMOR (kartu cetak 001-100) yang sama dengan nomor di sistem.
 //     (Fitur cetak tiket dihapus atas masukan Kabid saat uji coba 7 Desember 2026.)
 //  3. Antrean yang salah input / pengunjung pulang -> dibatalkan
+//  4. Pengunjung DITOLAK yang kembali hari itu juga dengan persyaratan lengkap -> tombol
+//     "Persyaratan Lengkap": nomor tetap sama, masuk antrean paling depan (masukan Dinsos 15 Des 2026)
 // Data diperbarui otomatis setiap 10 detik.
 // ========================================
 // useState = simpan data; useCallback = simpan fungsi agar tidak dibuat ulang
@@ -16,7 +18,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   // Ikon-ikon dari lucide-react
   UsersRound, Clock3, CheckCircle2, ShieldCheck, QrCode, ArrowRight,
-  UserPlus, X, XCircle, Loader2, Search, IdCard,
+  UserPlus, X, XCircle, Loader2, Search, IdCard, FileCheck2,
 } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../../lib/api'
@@ -33,6 +35,8 @@ import { useDialog } from '../../components/DialogProvider'
 import {
   // Komponen kecil bersama untuk dashboard petugas
   BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling,
+  // Tanda & tombol untuk pengunjung ditolak yang kembali dengan persyaratan lengkap
+  BadgeKembali, lanjutkanPersyaratanLengkap,
 } from './komponen'
 // Kotak pilihan layanan yang dikelompokkan per jenis
 import PilihLayanan from '../../components/PilihLayanan'
@@ -110,6 +114,28 @@ export default function DashboardPendaftaran() {
     e.preventDefault()
     setErrorForm('')
     setErrorKolom({})
+
+    // Cegah nama ganda: jika nama ini tadi DITOLAK hari ini, tawarkan memakai nomor lama
+    const namaBaru = (form.nama_pengunjung || '').trim().toLowerCase()
+    const pernahDitolak = antreans.find((a) =>
+      a.status === 'selesai' && a.hasil === 'ditolak' && (a.nama_tampil || '').trim().toLowerCase() === namaBaru)
+    if (namaBaru && pernahDitolak) {
+      const pakaiLama = await tanya({
+        varian: 'info',
+        judul: 'Pengunjung ini tadi ditolak',
+        pesan: 'Jika ia kembali dengan persyaratan lengkap, pakai nomor lama agar tidak ada nama ganda hari ini. ' +
+          'Pilih "Buat nomor baru" hanya jika orangnya berbeda.',
+        antrean: { nomor: pernahDitolak.nomor_antrean, nama: pernahDitolak.nama_tampil, keterangan: pernahDitolak.layanan?.nama_layanan },
+        teksYa: 'Pakai nomor lama',
+        teksTidak: 'Buat nomor baru',
+      })
+      if (pakaiLama) {
+        const berhasil = await lanjutkanPersyaratanLengkap({ antrean: dataTombolLengkap(pernahDitolak), tanya, toast })
+        if (berhasil) { setForm(FORM_KOSONG); fetchData() }
+        return
+      }
+    }
+
     setMenyimpan(true)
     try {
       const res = await api.post('/antreans/langsung', form)
@@ -179,18 +205,33 @@ export default function DashboardPendaftaran() {
     }
   }
 
+  // Data yang ditampilkan di jendela konfirmasi "Persyaratan Lengkap"
+  const dataTombolLengkap = (a) => ({
+    id: a.id, nomor_antrean: a.nomor_antrean, nama: a.nama_tampil,
+    layanan: a.layanan?.nama_layanan, syarat_kurang: a.syarat_kurang,
+  })
+
+  // Tombol "Persyaratan Lengkap" ditekan pada baris antrean yang ditolak
+  const persyaratanLengkap = async (a) => {
+    const berhasil = await lanjutkanPersyaratanLengkap({ antrean: dataTombolLengkap(a), tanya, toast })
+    if (berhasil) fetchData()
+  }
+
+  // Apakah antrean ini selesai dengan hasil DITOLAK
+  const ditolak = (a) => a.status === 'selesai' && a.hasil === 'ditolak'
+
   // Data tabel sesuai filter & pencarian
   // Saring tabel berdasarkan tab status dan kata pencarian
   const kataCari = cari.trim().toLowerCase()
   const dataTabel = antreans
-    .filter((a) => filter === 'semua' || a.status === filter)
+    .filter((a) => filter === 'semua' || (filter === 'ditolak' ? ditolak(a) : a.status === filter))
     .filter((a) => !kataCari ||
       a.nomor_antrean.toLowerCase().includes(kataCari) ||
       (a.nama_tampil || '').toLowerCase().includes(kataCari) ||
       alamatSingkat(a).toLowerCase().includes(kataCari))
 
   // Hitung jumlah antrean untuk status tertentu (angka di tombol tab)
-  const jumlah = (status) => antreans.filter((a) => a.status === status).length
+  const jumlah = (status) => antreans.filter((a) => (status === 'ditolak' ? ditolak(a) : a.status === status)).length
 
   // Tampilan saat data pertama kali dimuat
   if (loadingAwal) {
@@ -282,6 +323,8 @@ export default function DashboardPendaftaran() {
             {[
               ['menunggu', 'Menunggu'],
               ['terverifikasi', 'Terverifikasi'],
+              // Usulan ditolak hari ini (untuk pengunjung yang kembali dengan persyaratan lengkap)
+              ['ditolak', 'Ditolak'],
               ['semua', 'Semua'],
             ].map(([kunci, label]) => (
               <button
@@ -340,6 +383,12 @@ export default function DashboardPendaftaran() {
                       {a.status === 'dibatalkan' && a.alasan_batal && (
                         <div className="text-xs text-gray-500 mt-1">{a.alasan_batal}</div>
                       )}
+                      {/* Syarat yang kurang (agar petugas tahu apa yang harus dibawa) */}
+                      {ditolak(a) && a.syarat_kurang?.length > 0 && (
+                        <div className="text-xs text-red-600 mt-1">Kurang: {a.syarat_kurang.join(', ')}</div>
+                      )}
+                      {/* Pernah ditolak lalu kembali dengan persyaratan lengkap */}
+                      {a.kembali_lengkap && <div className="mt-1"><BadgeKembali /></div>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2">
@@ -347,6 +396,12 @@ export default function DashboardPendaftaran() {
                         {a.jenis_pendaftaran === 'langsung' && a.kode_barcode && a.status === 'menunggu' && (
                           <button onClick={() => setTiket(a)} className="px-3 py-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 font-medium inline-flex items-center gap-1">
                             <ShieldCheck size={14} /> Verifikasi
+                          </button>
+                        )}
+                        {/* Pengunjung ditolak kembali dengan persyaratan lengkap -> antrean paling depan */}
+                        {ditolak(a) && (
+                          <button onClick={() => persyaratanLengkap(a)} className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium inline-flex items-center gap-1 whitespace-nowrap">
+                            <FileCheck2 size={14} /> Persyaratan Lengkap
                           </button>
                         )}
                         {['menunggu', 'terverifikasi'].includes(a.status) && (
