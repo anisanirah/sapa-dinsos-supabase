@@ -28,6 +28,8 @@ import PilihLayanan from '../../components/PilihLayanan'
 import DialogTolakBerkas from '../../components/DialogTolakBerkas'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../../lib/api'
+// Pengingat antrean yang belum diselesaikan (batas menit & lama dipegang)
+import { BATAS_MENIT_PENGINGAT, menitDipegang } from '../../lib/pengingatAntrean'
 // Fungsi bantu format jam, pesan error, dan alamat singkat
 import { formatJam, pesanError, alamatSingkat } from '../../lib/antrean'
 // Data petugas yang login (nama dipakai sebagai nama loket)
@@ -137,6 +139,47 @@ export default function DashboardPelayanan() {
 
   // Tutup mode "ubah jenis layanan" jika antrean yang dipegang berganti
   useEffect(() => { setLayananBaru(null) }, [milikSaya?.id])
+
+  // ===== PENGINGAT ANTREAN YANG BELUM DISELESAIKAN (masukan 15 Des 2026) =====
+  // 1) Saat menutup tab / browser padahal masih memegang antrean: browser menampilkan peringatan
+  //    "Tinggalkan situs?" (teks peringatan ditentukan browser, tidak bisa diubah).
+  useEffect(() => {
+    if (!milikSaya) return undefined
+    const tahan = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', tahan)
+    return () => window.removeEventListener('beforeunload', tahan)
+  }, [milikSaya])
+
+  // 2) Antrean dipegang lebih dari 15 menit: muncul popup pengingat (sekali untuk tiap antrean)
+  const sudahDiingatkan = useRef(new Set())
+  useEffect(() => {
+    if (!milikSaya) return undefined
+    const periksa = async () => {
+      if (sudahDiingatkan.current.has(milikSaya.id)) return
+      const menit = menitDipegang(milikSaya)
+      if (menit < BATAS_MENIT_PENGINGAT) return
+      sudahDiingatkan.current.add(milikSaya.id)
+      await tanya({
+        varian: 'peringatan',
+        hanyaOk: true,
+        judul: 'Antrean ini belum diselesaikan',
+        pesan: `Sudah ${menit} menit sejak antrean ini dipanggil. Jika pelayanannya sudah selesai, ` +
+          'jangan lupa klik Diterima / Ditolak (atau Tidak Hadir bila pengunjung tidak datang).',
+        antrean: {
+          nomor: milikSaya.nomor_antrean,
+          nama: milikSaya.nama_tampil || milikSaya.nama_pengunjung || '-',
+          keterangan: milikSaya.layanan?.nama_layanan || '',
+        },
+      })
+    }
+    periksa()
+    // Diperiksa ulang setiap 1 menit
+    const t = setInterval(periksa, 60000)
+    return () => clearInterval(t)
+  }, [milikSaya, tanya])
 
   // Ambil daftar jenis layanan sekali saat halaman dibuka
   useEffect(() => {
