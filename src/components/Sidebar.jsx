@@ -38,6 +38,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 // Popup konfirmasi (Ya/Batal)
 import { useDialog } from './DialogProvider'
+// Pengingat antrean yang belum diselesaikan petugas pelayanan (sebelum logout)
+import { ingatkanSebelumKeluar } from '../lib/pengingatAntrean'
 
 // Lingkaran foto profil
 import FotoProfil from './FotoProfil'
@@ -89,15 +91,20 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
 
   // 13. Fungsi untuk menangani proses logout
   const handleLogout = async () => {
-    // Konfirmasi dulu agar tidak keluar karena salah klik
-    const yakin = await tanya({
-      varian: 'peringatan',
-      ikon: 'keluar',
-      judul: 'Keluar dari akun?',
-      pesan: 'Anda perlu login kembali untuk menggunakan SAPA DINSOS.',
-      teksYa: 'Ya, Keluar',
-    })
-    if (!yakin) return
+    // Petugas pelayanan: ingatkan dulu bila masih ada antrean yang belum diselesaikan
+    const pengingat = await ingatkanSebelumKeluar({ peran: userRole, tanya, navigate })
+    if (pengingat === 'selesaikan') return
+    // Konfirmasi dulu agar tidak keluar karena salah klik (dilewati jika sudah memilih "Tetap Keluar")
+    if (pengingat !== 'tetap') {
+      const yakin = await tanya({
+        varian: 'peringatan',
+        ikon: 'keluar',
+        judul: 'Keluar dari akun?',
+        pesan: 'Anda perlu login kembali untuk menggunakan SAPA DINSOS.',
+        teksYa: 'Ya, Keluar',
+      })
+      if (!yakin) return
+    }
     try {
       // Panggil fungsi logout dari AuthContext (akan clear token di backend)
       await logout()
