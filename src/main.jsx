@@ -15,6 +15,22 @@ import LayarPembuka from './components/LayarPembuka'
 // CSS global (Tailwind)
 import './index.css'
 
+// Jika website baru saja diperbarui (deploy baru di Vercel), tab yang sudah lama terbuka masih
+// memakai daftar file lama sehingga bagian yang dimuat belakangan (misal pembuat PDF) gagal diambil.
+// Saat itu terjadi, halaman dimuat ulang otomatis SEKALI agar memakai versi terbaru.
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    const terakhir = Number(sessionStorage.getItem('sapa_muat_ulang') || 0)
+    // Cegah muat ulang berulang-ulang (maksimal sekali per 30 detik)
+    if (Date.now() - terakhir < 30000) return
+    sessionStorage.setItem('sapa_muat_ulang', String(Date.now()))
+  } catch {
+    // sessionStorage tidak tersedia: tetap muat ulang
+  }
+  e.preventDefault()
+  window.location.reload()
+})
+
 // Menampilkan aplikasi pada elemen dengan id "root".
 // ToastProvider & DialogProvider dipasang di luar App agar notifikasi tetap tampil saat berpindah halaman.
 ReactDOM.createRoot(document.getElementById('root')).render(
