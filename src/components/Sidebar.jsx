@@ -28,7 +28,8 @@ import {
   PanelLeftClose,   // Ikon tombol menciutkan sidebar
   PanelLeftOpen,    // Ikon tombol melebarkan sidebar
   Activity,         // Ikon untuk Pemantauan (akun pemantau)
-  UserCog           // Ikon untuk Kelola Akun Pemantau
+  UserCog,          // Ikon untuk Kelola Akun Pemantau
+  UsersRound        // Ikon untuk Kelola Petugas
 } from 'lucide-react'
 
 // 3. Import hook useState dan useEffect dari React
@@ -190,6 +191,13 @@ function Sidebar({ terbuka = false, onTutup = () => {} }) {
       icon: UserCog,
       roles: ['pemantau'],
       kelola: true  // Hanya muncul untuk pemantau pengelola (misalnya Ibu Sekdis)
+    },
+    {
+      path: '/kelola-petugas',
+      label: 'Kelola Petugas',
+      icon: UsersRound,
+      roles: ['pemantau'],
+      kelola: true  // Tambah / ganti / nonaktifkan akun petugas (hanya pemantau pengelola)
     },
     {
       path: '/data-kunjungan',
