@@ -1,6 +1,6 @@
 // ========================================
 // FILE: KelolaPemantau.jsx
-// DESKRIPSI: Halaman "Kelola Akun Pemantau" (disetujui Ibu Sekretaris Dinas, 15 Desember 2026).
+// DESKRIPSI: Halaman "Kelola Akun Pemantau" (tanpa banner judul; urutan: daftar akun -> tambah akun -> penandatangan PDF) (disetujui Ibu Sekretaris Dinas, 15 Desember 2026).
 // Hanya untuk akun PEMANTAU yang diberi hak mengelola (kolom kelola_pemantau = true),
 // misalnya Ibu Sekdis. Di sini pengelola bisa:
 //   - menambah akun pemantau baru (misal Bapak Kadis, Bapak Kabid, Bapak Kasubag)
@@ -24,8 +24,6 @@ import { useAuth } from '../context/AuthContext'
 // Notifikasi kecil & jendela konfirmasi
 import { useToast } from '../components/ToastProvider'
 import { useDialog } from '../components/DialogProvider'
-// Banner judul halaman (seragam dengan halaman lain)
-import KepalaHalaman from '../components/KepalaHalaman'
 // Daftar syarat kata sandi + tombol "Buatkan kata sandi kuat"
 import SyaratPassword, { passwordMemenuhiSyarat, TombolSandiKuat } from '../components/SyaratPassword'
 // Kotak pesan error kuning
@@ -228,77 +226,8 @@ export default function KelolaPemantau() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
-      <KepalaHalaman
-        ikon={UserCog}
-        judul="Kelola Akun Pemantau"
-        deskripsi="Tambah akun pimpinan untuk memantau pelayanan. Akun pemantau hanya bisa melihat, tidak bisa mengubah data antrean."
-      />
-
-      <div className="grid lg:grid-cols-5 gap-6 items-start">
-        {/* ===== FORMULIR TAMBAH AKUN ===== */}
-        <form onSubmit={simpan} className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
-          <div className="flex items-center gap-3">
-            <UserPlus size={24} className="text-[#1565c0]" />
-            <h3 className="text-lg font-bold text-[#0f1e33]">Tambah Akun Pemantau</h3>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Nama lengkap & gelar *</label>
-            <input value={form.nama} onChange={ubah('nama')} className={kelasInput('nama')} placeholder="Contoh: Dr. Drs. H. Nama, M.M." />
-            {galatKolom.nama && <p className="text-xs text-red-600 mt-1">{galatKolom.nama}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Email untuk login *</label>
-            <input type="email" value={form.email} onChange={ubah('email')} className={kelasInput('email')} placeholder="nama@email.com" />
-            <p className="text-xs text-slate-500 mt-1">Boleh email sementara; pemilik akun bisa menggantinya ke email asli di Pengaturan Akun.</p>
-            {galatKolom.email && <p className="text-xs text-red-600 mt-1">{galatKolom.email}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">NIP <span className="font-normal text-slate-400">(opsional, 18 angka)</span></label>
-            <input inputMode="numeric" value={form.nip} onChange={ubah('nip')} className={kelasInput('nip')} placeholder="Jika diisi, bisa login dengan NIP" />
-            {galatKolom.nip && <p className="text-xs text-red-600 mt-1">{galatKolom.nip}</p>}
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <label className="block text-sm font-semibold text-slate-700 whitespace-nowrap">Kata sandi sementara *</label>
-              {/* Tombol membuat kata sandi acak yang kuat */}
-              <TombolSandiKuat onPakai={(s) => { setForm((f) => ({ ...f, kata_sandi: s })); setLihatSandi(true) }} />
-            </div>
-            <div className="relative">
-              <input
-                type={lihatSandi ? 'text' : 'password'}
-                value={form.kata_sandi}
-                onChange={ubah('kata_sandi')}
-                className={kelasInput('kata_sandi') + ' pr-11'}
-                placeholder="Min. 8 karakter"
-              />
-              <button type="button" onClick={() => setLihatSandi((l) => !l)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Lihat kata sandi">
-                {lihatSandi ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            <SyaratPassword password={form.kata_sandi} />
-            {galatKolom.kata_sandi && <p className="text-xs text-red-600 mt-1">{galatKolom.kata_sandi}</p>}
-          </div>
-
-          {/* Hak tambahan: boleh menambah akun pemantau lain */}
-          <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 cursor-pointer">
-            <input type="checkbox" checked={form.kelola} onChange={ubah('kelola')} className="mt-1 h-4 w-4" />
-            <span className="text-sm text-slate-700">
-              <span className="font-semibold">Boleh mengelola akun pemantau</span>
-              <span className="block text-slate-500">Akun ini juga bisa menambah, menonaktifkan, dan mengatur ulang kata sandi akun pemantau lain.</span>
-            </span>
-          </label>
-
-          <button type="submit" disabled={menyimpan} className="w-full py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50">
-            {menyimpan ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />} Buat Akun
-          </button>
-        </form>
-
         {/* ===== DAFTAR AKUN PEMANTAU ===== */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
           <div className="px-6 py-5 border-b border-slate-100">
             <h3 className="text-lg font-bold text-[#0f1e33]">Daftar Akun Pemantau ({daftar.length})</h3>
             <p className="text-sm text-slate-500">Akun nonaktif tidak bisa login. Data tidak ada yang terhapus.</p>
@@ -364,7 +293,76 @@ export default function KelolaPemantau() {
             </ul>
           )}
         </div>
-      </div>
+
+        {/* ===== FORMULIR TAMBAH AKUN ===== */}
+        <form onSubmit={simpan} autoComplete="off" className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <UserPlus size={24} className="text-[#1565c0]" />
+            <h3 className="text-lg font-bold text-[#0f1e33]">Tambah Akun Pemantau</h3>
+          </div>
+
+          {/* Isian dibuat 2 kolom di layar lebar agar formulir tidak terlalu panjang */}
+          <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Nama lengkap & gelar *</label>
+            <input value={form.nama} onChange={ubah('nama')} className={kelasInput('nama')} placeholder="Contoh: Dr. Drs. H. Nama, M.M." />
+            {galatKolom.nama && <p className="text-xs text-red-600 mt-1">{galatKolom.nama}</p>}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Email untuk login *</label>
+            <input type="email" autoComplete="off" name="email_pemantau_baru" value={form.email} onChange={ubah('email')} className={kelasInput('email')} placeholder="nama@email.com" />
+            <p className="text-xs text-slate-500 mt-1">Boleh email sementara; pemilik akun bisa menggantinya ke email asli di Pengaturan Akun.</p>
+            {galatKolom.email && <p className="text-xs text-red-600 mt-1">{galatKolom.email}</p>}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">NIP <span className="font-normal text-slate-400">(opsional, 18 angka)</span></label>
+            <input inputMode="numeric" value={form.nip} onChange={ubah('nip')} className={kelasInput('nip')} placeholder="Jika diisi, bisa login dengan NIP" />
+            {galatKolom.nip && <p className="text-xs text-red-600 mt-1">{galatKolom.nip}</p>}
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-sm font-semibold text-slate-700 whitespace-nowrap">Kata sandi sementara *</label>
+              {/* Tombol membuat kata sandi acak yang kuat */}
+              <TombolSandiKuat onPakai={(s) => { setForm((f) => ({ ...f, kata_sandi: s })); setLihatSandi(true) }} />
+            </div>
+            <div className="relative">
+              <input
+                type={lihatSandi ? 'text' : 'password'}
+                // "new-password" = browser tidak mengisi kata sandi akun yang sedang login
+                autoComplete="new-password"
+                name="sandi_pemantau_baru"
+                value={form.kata_sandi}
+                onChange={ubah('kata_sandi')}
+                className={kelasInput('kata_sandi') + ' pr-11'}
+                placeholder="Min. 8 karakter"
+              />
+              <button type="button" onClick={() => setLihatSandi((l) => !l)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" aria-label="Lihat kata sandi">
+                {lihatSandi ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            <SyaratPassword password={form.kata_sandi} />
+            {galatKolom.kata_sandi && <p className="text-xs text-red-600 mt-1">{galatKolom.kata_sandi}</p>}
+          </div>
+
+          </div>
+
+          {/* Hak tambahan: boleh menambah akun pemantau lain */}
+          <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 cursor-pointer">
+            <input type="checkbox" checked={form.kelola} onChange={ubah('kelola')} className="mt-1 h-4 w-4" />
+            <span className="text-sm text-slate-700">
+              <span className="font-semibold">Boleh mengelola akun pemantau</span>
+              <span className="block text-slate-500">Akun ini juga bisa menambah, menonaktifkan, dan mengatur ulang kata sandi akun pemantau lain.</span>
+            </span>
+          </label>
+
+          <button type="submit" disabled={menyimpan} className="w-full md:w-auto md:px-8 py-3 rounded-xl bg-[#1976d2] hover:bg-[#1565c0] text-white font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50">
+            {menyimpan ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />} Buat Akun
+          </button>
+        </form>
+
 
       {/* ===== PENANDATANGAN LAPORAN PDF ===== */}
       <form onSubmit={simpanTtd} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
