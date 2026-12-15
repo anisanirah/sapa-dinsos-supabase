@@ -53,6 +53,8 @@ import DataKunjungan from './pages/DataKunjungan'
 import RiwayatPerubahan from './pages/RiwayatPerubahan'
 // Halaman Kelola Akun Pemantau (hanya pemantau pengelola, misalnya Ibu Sekdis)
 import KelolaPemantau from './pages/KelolaPemantau'
+// Halaman Kelola Petugas (hanya pemantau pengelola, misalnya Ibu Sekdis)
+import KelolaPetugas from './pages/KelolaPetugas'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
@@ -147,6 +149,8 @@ function AppRoutes() {
       <Route path="/pemantauan" element={<Halaman roles={['pemantau']}><DataKunjungan mode="pemantauan" /></Halaman>} />
       {/* Tambah / nonaktifkan / atur ulang sandi akun pemantau (halaman memeriksa hak kelola) */}
       <Route path="/kelola-pemantau" element={<Halaman roles={['pemantau']}><KelolaPemantau /></Halaman>} />
+      {/* Tambah / ubah / nonaktifkan akun petugas pendaftaran & pelayanan (halaman memeriksa hak kelola) */}
+      <Route path="/kelola-petugas" element={<Halaman roles={['pemantau']}><KelolaPetugas /></Halaman>} />
 
       {/* --- SEMUA ROLE YANG SUDAH LOGIN --- */}
       {/* Informasi Pelayanan: hanya pengunjung & petugas pendaftaran (petugas pelayanan tidak memerlukannya) */}
