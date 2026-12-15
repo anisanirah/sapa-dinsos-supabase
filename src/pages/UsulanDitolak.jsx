@@ -14,13 +14,16 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 // Membaca rentang tanggal dari alamat (?dari=...&sampai=...) dan tombol kembali
 import { useNavigate, useSearchParams } from 'react-router-dom'
 // Ikon-ikon dari lucide-react
-import { FileX2, ArrowLeft, Loader2, Sparkles, ListChecks } from 'lucide-react'
+import { FileX2, ArrowLeft, Loader2, Sparkles, ListChecks, FileCheck2 } from 'lucide-react'
 // Klien API (penerjemah ke Supabase, lihat lib/api.js)
 import api from '../lib/api'
 // Fungsi bantu pesan error & format jam
 import { pesanError, formatJam } from '../lib/antrean'
 // Kotak pesan gagal yang dipakai bersama halaman petugas
-import { PesanGagal } from './petugas/komponen'
+import { PesanGagal, lanjutkanPersyaratanLengkap } from './petugas/komponen'
+// Notifikasi kecil & jendela konfirmasi (untuk tombol "Persyaratan Lengkap")
+import { useToast } from '../components/ToastProvider'
+import { useDialog } from '../components/DialogProvider'
 // Banner judul halaman (sama seperti halaman lain)
 import KepalaHalaman from '../components/KepalaHalaman'
 
@@ -42,6 +45,8 @@ const POLA_TANGGAL = /^\d{4}-\d{2}-\d{2}$/
 export default function UsulanDitolak() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const toast = useToast()
+  const tanya = useDialog()
   const hariIni = hariIniWIB()
 
   // Rentang tanggal: dari alamat (dikirim halaman Rekap Layanan), bawaan = hari ini
@@ -147,6 +152,7 @@ export default function UsulanDitolak() {
                   <th className="px-4 py-3 font-semibold">Syarat yang Kurang</th>
                   <th className="px-4 py-3 font-semibold">Catatan</th>
                   <th className="px-4 py-3 font-semibold">Petugas</th>
+                  <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -178,6 +184,23 @@ export default function UsulanDitolak() {
                     <td className="px-4 py-3 whitespace-nowrap">
                       {d.petugas || '-'}
                       {d.loket && <div className="text-xs text-slate-500">Loket {d.loket}</div>}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {/* Hanya usulan HARI INI yang bisa dilanjutkan dengan nomor yang sama */}
+                      {d.hari_ini ? (
+                        <button
+                          onClick={async () => {
+                            const berhasil = await lanjutkanPersyaratanLengkap({
+                              antrean: { id: d.id, nomor_antrean: d.nomor_antrean, nama: d.nama_pengunjung, layanan: d.nama_layanan, syarat_kurang: d.syarat_kurang },
+                              tanya, toast,
+                            })
+                            if (berhasil) muat()
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium inline-flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <FileCheck2 size={14} /> Persyaratan Lengkap
+                        </button>
+                      ) : <span className="text-xs text-slate-400">-</span>}
                     </td>
                   </tr>
                 ))}

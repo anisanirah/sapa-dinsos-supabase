@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 // Data login + fungsi memuat ulang data pengguna
 import { useAuth } from '../context/AuthContext'
 // Ikon-ikon dari lucide-react
-import { User, Mail, Phone, MapPin, Save, Edit2, Camera, Upload, Trash2, Loader2 } from 'lucide-react'
+import { User, Mail, Phone, MapPin, Save, Edit2, Camera, Upload, Trash2, Loader2, IdCard } from 'lucide-react'
 // Banner judul bersama & lingkaran foto profil
 import KepalaHalaman from '../components/KepalaHalaman'
 import FotoProfil from '../components/FotoProfil'
@@ -29,7 +29,9 @@ export default function ProfilSaya() {
     nama: '',
     email: '',
     no_telp: '',
-    alamat: ''
+    alamat: '',
+    // NIP: hanya bisa diubah sendiri oleh akun pemantau (pimpinan)
+    nip: ''
   })
   // true = mode ubah (kolom bisa diketik)
   const [isEditing, setIsEditing] = useState(false)
@@ -62,7 +64,8 @@ export default function ProfilSaya() {
         nama: user.profile?.nama || user.name || '',
         email: user.email || '',
         no_telp: user.profile?.no_telp || '',
-        alamat: user.profile?.alamat || ''
+        alamat: user.profile?.alamat || '',
+        nip: user.profile?.nip || ''
       })
     }
   }, [user])
@@ -95,7 +98,9 @@ export default function ProfilSaya() {
 
     // Daftar data yang berubah (ditampilkan di popup konfirmasi)
     const lama = user?.profile || {}
-    const label = { nama: 'Nama', no_telp: 'Nomor HP', alamat: 'Alamat' }
+    // Akun pemantau juga bisa mengubah NIP sendiri
+    const bisaUbahNip = user?.profile?.role === 'pemantau'
+    const label = { nama: 'Nama', no_telp: 'Nomor HP', alamat: 'Alamat', ...(bisaUbahNip ? { nip: 'NIP' } : {}) }
     const berubah = Object.keys(label)
       .filter((k) => (formData[k] || '').trim() !== (lama[k] || '').trim())
       .map((k) => `${label[k]}: "${lama[k] || '-'}" → "${formData[k] || '-'}"`)
@@ -124,6 +129,10 @@ export default function ProfilSaya() {
         no_telp: formData.no_telp,
         alamat: formData.alamat,
       })
+      // NIP disimpan lewat fungsi terpisah (hanya pemantau) bila berubah
+      if (bisaUbahNip && (formData.nip || '').trim() !== (lama.nip || '')) {
+        await api.put('/profile/nip', { nip: formData.nip.trim() })
+      }
       setSuccessMessage('Profil berhasil diperbarui')
       setIsEditing(false)
       // Muat ulang data pengguna agar nama di TopBar/Sidebar ikut berubah
@@ -403,6 +412,31 @@ export default function ProfilSaya() {
             </div>
             {errors.no_telp && <p className="mt-1 text-sm text-red-600">{errors.no_telp}</p>}
           </div>
+
+          {/* NIP: hanya tampil & bisa diubah untuk akun pemantau (pimpinan) */}
+          {user?.profile?.role === 'pemantau' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                NIP <span className="font-normal text-gray-400">(18 angka, boleh kosong)</span>
+              </label>
+              <div className="relative">
+                <IdCard className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  name="nip"
+                  value={formData.nip}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  placeholder="Jika diisi, bisa login dengan NIP"
+                  className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:ring-2 focus:ring-[#1976d2] focus:border-[#1976d2] outline-none transition-all ${
+                    isEditing ? 'bg-white border-gray-300' : 'bg-gray-50 border-gray-200'
+                  } ${errors.nip ? 'border-red-500' : ''}`}
+                />
+              </div>
+              {errors.nip && <p className="mt-1 text-sm text-red-600">{errors.nip}</p>}
+            </div>
+          )}
 
           {/* Alamat */}
           <div>
