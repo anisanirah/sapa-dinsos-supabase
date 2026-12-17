@@ -30,6 +30,8 @@ const GAYA = {
 const ToastContext = createContext(null)
 
 // Penyedia notifikasi: dipasang sekali di main.jsx
+// Catatan (16 Des 2026): wadah notifikasi memakai lapisan z-[1300] agar tampil DI ATAS TopBar (z-index 1000)
+// dan jendela dialog (1200). Sebelumnya z-[100] sehingga notifikasi tertutup TopBar.
 export function ToastProvider({ children }) {
   // Daftar notifikasi yang sedang tampil
   const [daftarToast, setDaftarToast] = useState([])
@@ -66,7 +68,7 @@ export function ToastProvider({ children }) {
       {/* Wadah notifikasi di pojok kanan atas; aria-live agar dibacakan pembaca layar */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed right-4 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"
+        className="pointer-events-none fixed right-4 top-20 z-[1300] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"
       >
         {daftarToast.map((t) => {
           const gaya = GAYA[t.tipe]
