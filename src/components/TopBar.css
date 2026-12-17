@@ -14,7 +14,7 @@ DESKRIPSI: Styling untuk TopBar biru yang muncul di semua halaman.
   align-items: center;
   position: sticky;  /* Sticky agar tetap di atas saat scroll */
   top: 0;
-  z-index: 1000;  /* Z-index tinggi agar di atas elemen lain */
+  z-index: 100;  /* Z-index tinggi agar di atas elemen lain */
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   height: 64px;
 }

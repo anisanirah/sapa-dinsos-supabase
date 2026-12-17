@@ -68,7 +68,7 @@ export function ToastProvider({ children }) {
       {/* Wadah notifikasi di pojok kanan atas; aria-live agar dibacakan pembaca layar */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed right-4 top-20 z-[1300] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"
+        className="pointer-events-none fixed right-4 top-20 z-[9999] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"
       >
         {daftarToast.map((t) => {
           const gaya = GAYA[t.tipe]
