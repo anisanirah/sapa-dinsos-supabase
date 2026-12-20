@@ -14,6 +14,11 @@ import PenangkapError from './components/PenangkapError'
 import LayarPembuka from './components/LayarPembuka'
 // CSS global (Tailwind)
 import './index.css'
+// Pesan peringatan formulir berbahasa Indonesia (pengganti "Please fill out this field.")
+import { pasangPesanValidasi } from './lib/pesanValidasi'
+
+// Memasang pesan peringatan formulir berbahasa Indonesia untuk seluruh aplikasi
+pasangPesanValidasi()
 
 // Jika website baru saja diperbarui (deploy baru di Vercel), tab yang sudah lama terbuka masih
 // memakai daftar file lama sehingga bagian yang dimuat belakangan (misal pembuat PDF) gagal diambil.
