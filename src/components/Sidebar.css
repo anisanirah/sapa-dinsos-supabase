@@ -225,7 +225,7 @@ Mode "ciut": hanya ikon (lebar 72px), keterangan muncul saat kursor diarahkan
   .sidebar {
     transform: translateX(calc(-100% - 16px)); /* sembunyi di kiri layar */
     transition: transform 0.25s ease;          /* animasi meluncur */
-    z-index: 950;                              /* di atas konten, di bawah TopBar */
+    z-index: 950;                              /* di atas konten & TopBar, di bawah dialog dan notifikasi */
   }
   .sidebar.terbuka {
     transform: translateX(0);                  /* tampil */

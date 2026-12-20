@@ -30,8 +30,9 @@ const GAYA = {
 const ToastContext = createContext(null)
 
 // Penyedia notifikasi: dipasang sekali di main.jsx
-// Catatan (16 Des 2026): wadah notifikasi memakai lapisan z-[1300] agar tampil DI ATAS TopBar (z-index 1000)
-// dan jendela dialog (1200). Sebelumnya z-[100] sehingga notifikasi tertutup TopBar.
+// Catatan (18 Des 2026): wadah notifikasi memakai lapisan z-[9999] (paling atas) agar tampil DI ATAS
+// TopBar (z-index 100), menu samping (100/950), dan jendela dialog (1100-1200).
+// Sebelumnya notifikasi tertutup TopBar sehingga pesan tidak terbaca, terutama di halaman Profil.
 export function ToastProvider({ children }) {
   // Daftar notifikasi yang sedang tampil
   const [daftarToast, setDaftarToast] = useState([])
