@@ -1,12 +1,12 @@
 // ========================================
 // FILE: PengaturanAkun.jsx
 // DESKRIPSI: Halaman menu Pengaturan Akun. Berisi kartu-kartu menu
-// (Profil, Ubah Kata Sandi, Keamanan, Notifikasi, Panduan, Keluar)
+// (Profil, Ubah Kata Sandi, Keamanan, Notifikasi, Riwayat Perubahan khusus petugas, Panduan, Keluar)
 // yang tersusun 2 kolom, diawali banner judul.
 // ========================================
 
 // Ikon-ikon menu dari lucide-react
-import { User, Lock, Shield, Bell, HelpCircle, LogOut, Settings, ChevronRight } from 'lucide-react'
+import { User, Lock, Shield, Bell, HelpCircle, LogOut, Settings, ChevronRight, History } from 'lucide-react'
 // Navigasi ke halaman lain
 import { useNavigate } from 'react-router-dom'
 // Fungsi logout dari data login
@@ -18,7 +18,11 @@ import KepalaHalaman from '../components/KepalaHalaman'
 
 export default function PengaturanAkun() {
   const navigate = useNavigate()
-  const { logout } = useAuth() // Ambil fungsi logout dari AuthContext
+  const { logout, user } = useAuth() // Ambil fungsi logout dan data user dari AuthContext
+  // Peran akun yang sedang login (pengunjung / petugas_pendaftaran / petugas_pelayanan / pemantau)
+  const peran = user?.profile?.role
+  // Hanya petugas yang boleh membuka Riwayat Perubahan (sama dengan aturan rute di App.jsx)
+  const bolehLihatRiwayat = ['petugas_pendaftaran', 'petugas_pelayanan'].includes(peran)
   const tanya = useDialog() // Fungsi popup konfirmasi
 
   // Daftar menu: judul, penjelasan, ikon, tujuan, dan warna kotak ikon (latar pastel + ikon berwarna)
@@ -51,6 +55,16 @@ export default function PengaturanAkun() {
       path: '/notifikasi',
       color: 'bg-orange-100 text-orange-500'
     },
+    // Menu Riwayat Perubahan: hanya muncul untuk akun petugas
+    ...(bolehLihatRiwayat
+      ? [{
+          label: 'Riwayat Perubahan',
+          description: 'Lihat catatan perubahan data antrean, profil, layanan, dan akun beserta pelakunya.',
+          icon: History,
+          path: '/riwayat-perubahan',
+          color: 'bg-indigo-100 text-indigo-600'
+        }]
+      : []),
     {
       label: 'Panduan Penggunaan',
       description: 'Pelajari cara menggunakan sistem SAPA DINSOS.',
