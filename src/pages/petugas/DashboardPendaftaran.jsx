@@ -34,7 +34,7 @@ import { useToast } from '../../components/ToastProvider'
 import { useDialog } from '../../components/DialogProvider'
 import {
   // Komponen kecil bersama untuk dashboard petugas
-  BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling,
+  BannerSapaan, StatRingkas, BadgeStatus, BadgeJenis, PesanGagal, usePolling,
   // Tanda & tombol untuk pengunjung ditolak yang kembali dengan persyaratan lengkap
   BadgeKembali, lanjutkanPersyaratanLengkap,
 } from './komponen'
@@ -244,27 +244,27 @@ export default function DashboardPendaftaran() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
       {/* Judul polos "Dashboard Pendaftaran" dihapus (14 Des 2026) karena sudah ada banner sapaan di bawahnya,
           supaya tampilan lebih rapi. Hanya tampilan yang berubah, data antrean tidak tersentuh. */}
 
       {/* Pesan kuning jika gagal memperbarui data */}
       <PesanGagal pesan={errorMessage} onCobaLagi={fetchData} />
 
-      <BannerSapaan nama={user?.profile?.nama || 'Petugas'} subjudul="Verifikasi kehadiran pengunjung sebelum masuk antrean pelayanan." />
+      {/* Banner biru RINGKAS (25 Des 2026), sama dengan Dashboard Pelayanan & Dashboard Pengunjung */}
+      <BannerSapaan ringkas judul="Dashboard Pendaftaran" nama={user?.profile?.nama || 'Petugas'} subjudul="Verifikasi kehadiran pengunjung sebelum masuk antrean pelayanan." />
 
-      {/* --- STATISTIK --- */}
-      {/* Empat kartu statistik hari ini */}
-      <div className="stats-grid">
-        <StatCard icon={<UsersRound size={24} />} color="blue" label="Total Antrean Hari Ini" value={stats?.total ?? 0}
-          sub={`Online ${stats?.online ?? 0} • Langsung ${stats?.langsung ?? 0}`} />
-        <StatCard icon={<Clock3 size={24} />} color="orange" label="Menunggu Verifikasi" value={stats?.menunggu ?? 0}
-          sub="Belum scan barcode" />
-        <StatCard icon={<ShieldCheck size={24} />} color="green" label="Terverifikasi" value={stats?.terverifikasi ?? 0}
-          sub="Menunggu diambil petugas pelayanan" />
-        <StatCard icon={<CheckCircle2 size={24} />} color="red" label="Selesai Dilayani" value={stats?.selesai ?? 0}
-          sub={`Dibatalkan ${stats?.dibatalkan ?? 0}`} />
-      </div>
+      {/* --- STATISTIK (25 Des 2026) --- */}
+      {/* Empat kartu besar diganti satu baris tipis agar form Daftar Langsung lebih cepat terlihat.
+          Keterangan lengkap tiap angka muncul saat kursor diarahkan ke kotaknya. */}
+      <StatRingkas daftar={[
+        { ikon: <UsersRound size={18} />, warna: 'blue', label: 'Total Antrean Hari Ini', nilai: stats?.total ?? 0,
+          kecil: `Online ${stats?.online ?? 0} • Langsung ${stats?.langsung ?? 0}`, ket: 'Seluruh antrean hari ini' },
+        { ikon: <Clock3 size={18} />, warna: 'orange', label: 'Menunggu Verifikasi', nilai: stats?.menunggu ?? 0, ket: 'Belum scan barcode' },
+        { ikon: <ShieldCheck size={18} />, warna: 'green', label: 'Terverifikasi', nilai: stats?.terverifikasi ?? 0, ket: 'Menunggu diambil petugas pelayanan' },
+        { ikon: <CheckCircle2 size={18} />, warna: 'red', label: 'Selesai Dilayani', nilai: stats?.selesai ?? 0,
+          kecil: `Dibatalkan ${stats?.dibatalkan ?? 0}`, ket: 'Selesai dilayani hari ini' },
+      ]} />
 
       {/* --- AKSI: DAFTAR LANGSUNG (+ tombol kecil scan barcode) --- */}
       {/* Scan barcode dibuat KECIL (tombol di pojok kartu) karena hampir semua pengunjung datang langsung;

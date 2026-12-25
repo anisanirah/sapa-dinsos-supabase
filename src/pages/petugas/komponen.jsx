@@ -200,7 +200,8 @@ export function PilihLoket({ nilai, jumlah, onPilih, judul }) {
 // StatRingkas (25 Des 2026): empat angka statistik dalam SATU baris tipis di atas,
 // pengganti empat kartu besar di bawah. Tetap terlihat jelas tanpa mendorong kartu kerja ke bawah.
 // ========================================
-// Props: daftar = [{ ikon, label, nilai, ket, warna }] ; warna: blue | orange | green | red
+// Props: daftar = [{ ikon, label, nilai, ket, warna, kecil }] ; warna: blue | orange | green | red
+// kecil (opsional) = keterangan pendek yang tampil di samping angka, misal "Online 0 • Langsung 3"
 const WARNA_RINGKAS = {
   blue: 'bg-blue-50 text-blue-600',
   orange: 'bg-amber-100 text-amber-600',
@@ -216,7 +217,10 @@ export function StatRingkas({ daftar }) {
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${WARNA_RINGKAS[d.warna] || WARNA_RINGKAS.blue}`}>{d.ikon}</span>
           <div className="min-w-0 leading-tight">
             <div className="truncate text-xs font-medium text-slate-500">{d.label}</div>
-            <div className="text-xl font-extrabold tabular-nums text-[#0f1e33]">{d.nilai}</div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-extrabold tabular-nums text-[#0f1e33]">{d.nilai}</span>
+              {d.kecil && <span className="truncate text-xs text-slate-500">{d.kecil}</span>}
+            </div>
           </div>
         </div>
       ))}
