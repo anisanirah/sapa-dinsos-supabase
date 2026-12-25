@@ -9,7 +9,7 @@
 //  - jika kecamatan "Luar Kabupaten Majalengka", desa/kelurahan diketik bebas
 // ========================================
 // Ikon untuk setiap kolom
-import { User, Phone, MapPin, Home, MessageSquareText } from 'lucide-react'
+import { User, Phone, MapPin, Home } from 'lucide-react'
 // Daftar 26 kecamatan di Kabupaten Majalengka (+ "Luar Kabupaten Majalengka")
 import { KECAMATAN } from '../lib/antrean'
 // Daftar desa/kelurahan per kecamatan (data Kemendagri)
@@ -123,8 +123,8 @@ export default function FormDataTamu({ data, onUbah, hpWajib = true, errors = {}
       <div>
         {/* Baris 3: keterangan keperluan */}
         <label className={kelasLabel}>Keterangan Keperluan <span className="font-normal text-gray-400">(opsional)</span></label>
-        <div className={`${kelasBingkai} items-start`}>
-          <MessageSquareText size={18} className="ml-3 mt-3 shrink-0 text-gray-400" />
+        {/* Ikon pesan di kolom ini dihapus (25 Des 2026) karena letaknya tidak sejajar dengan teks */}
+        <div className={`${kelasBingkai} items-start px-1.5`}>
           <textarea
             name="keperluan"
             value={data.keperluan}
