@@ -12,7 +12,7 @@ Menggunakan kombinasi layout Grid dan Flexbox untuk responsivitas.
   max-width: 1200px; /* Membatasi lebar maksimal agar tidak terlalu melebar di layar besar */
   margin: 0 auto;    /* Menengahkan container secara horizontal */
   padding: 2rem 1.5rem;
-  font-family: 'Inter', sans-serif; /* Menggunakan font modern */
+  font-family: 'Plus Jakarta Sans', sans-serif; /* Huruf utama aplikasi (lihat index.css) */
 }
 
 
