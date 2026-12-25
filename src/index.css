@@ -1,3 +1,16 @@
+/* Huruf utama aplikasi: Plus Jakarta Sans (25 Des 2026)
+   - huruf modern karya desainer Indonesia, jelas dibaca di HP maupun TV
+   - berkas huruf disimpan di public/fonts (lisensi SIL Open Font License), jadi tidak bergantung internet ke Google
+   - satu berkas "variable" sudah mencakup ketebalan 200–800 */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations'),
+       url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,7 +22,8 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  /* 'Inter' sebelumnya tidak pernah termuat sehingga browser memakai huruf bawaan; diganti Plus Jakarta Sans */
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', 'Roboto', sans-serif;
   background-color: #f5f7fa;
   color: #1a2e3a;
   -webkit-font-smoothing: antialiased;
