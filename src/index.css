@@ -469,6 +469,21 @@ body {
 .dialog-kartu {
   animation: dialogKartu 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
+/* Scrollbar di dalam jendela (misalnya jendela Tolak usulan) dibuat tipis dan menyatu:
+   jalurnya transparan dan batangnya membulat, jadi tidak tampak kotak abu-abu di tepi kanan */
+.dialog-kartu {
+  scrollbar-width: thin;                 /* Chrome terbaru & Firefox: batang tipis */
+  scrollbar-color: #cbd5e1 transparent;  /* warna batang, jalur transparan */
+}
+/* Untuk peramban lama berbasis WebKit (Safari) */
+.dialog-kartu::-webkit-scrollbar { width: 10px; }
+.dialog-kartu::-webkit-scrollbar-track { background: transparent; margin: 24px 0; } /* jalur tak terlihat & tidak menabrak sudut membulat */
+.dialog-kartu::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;                 /* ujung batang bulat */
+  border: 3px solid transparent;         /* memberi jarak dari tepi kartu */
+  background-clip: padding-box;
+}
 @keyframes dialogLatar {
   from { opacity: 0; }
   to { opacity: 1; }
