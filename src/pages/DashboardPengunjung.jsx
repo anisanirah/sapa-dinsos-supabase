@@ -29,8 +29,8 @@ import { useDialog } from '../components/DialogProvider'
 import { pesanError, WARNA_STATUS } from '../lib/antrean'
 // Nama aplikasi, instansi, dan jam pelayanan (satu sumber untuk semua halaman)
 import { NAMA_APLIKASI, INSTANSI, HARI_LAYANAN, JAM_LAYANAN } from '../lib/merek'
-// Banner judul bersama
-import KepalaHalaman from '../components/KepalaHalaman'
+// Banner biru ringkas (sapaan + jam) yang sama dengan Dashboard Pendaftaran & Pelayanan (25 Des 2026)
+import { BannerSapaan } from './petugas/komponen'
 import FormDataTamu, { DATA_TAMU_KOSONG } from '../components/FormDataTamu'
 // Modal tiket bukti pendaftaran antrean
 import TiketAntrean from '../components/TiketAntrean'
@@ -238,14 +238,11 @@ function DashboardPengunjung() {
       {/* ======================================== */}
       {/* BAGIAN 1: BANNER JUDUL */}
       {/* ======================================== */}
-      {/* Banner biru muda berisi nama aplikasi & instansi (komponen bersama) */}
-      <KepalaHalaman
-        judul={NAMA_APLIKASI}
-        subjudul={INSTANSI}
-        deskripsi="Sistem layanan antrean dan informasi pelayanan sosial yang mudah, cepat, dan transparan."
-        judulBiru
-        garisBawah
-      />
+      {/* Banner biru ringkas: label instansi, sapaan nama pengunjung, tanggal, dan jam berjalan.
+          Menggantikan banner biru muda yang lebih tinggi agar senada dengan dashboard petugas. */}
+      <div className="mb-6">
+        <BannerSapaan ringkas judul={INSTANSI} nama={user?.profile?.nama || 'Pengunjung'} />
+      </div>
 
       {/* PERINGATAN: email belum diverifikasi -> belum bisa ambil antrean online */}
       {emailBelumVerifikasi && (

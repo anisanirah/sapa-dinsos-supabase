@@ -10,8 +10,8 @@ import api from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 // Data login: kartu ajakan ambil antrean hanya untuk pengunjung
 import { useAuth } from '../context/AuthContext'
-// Banner judul bersama
-import KepalaHalaman from '../components/KepalaHalaman'
+// Banner biru ringkas yang sama dengan halaman Profil (25 Des 2026)
+import BannerHalaman from '../components/BannerHalaman'
 // Nama instansi, alamat, hari & jam pelayanan (satu sumber)
 import { INSTANSI, ALAMAT_KANTOR, HARI_LAYANAN, JAM_LAYANAN } from '../lib/merek'
 
@@ -122,53 +122,60 @@ function InformasiPelayanan() {
   ]
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
 
-      {/* --- BAGIAN 1: BANNER JUDUL --- */}
-      {/* Banner bersama: judul halaman, nama instansi, dan penjelasan singkat */}
-      <KepalaHalaman
-        judul="Informasi Pelayanan"
-        subjudul={INSTANSI}
-        deskripsi="Temukan informasi lengkap mengenai persyaratan, prosedur, dan ketentuan pelayanan di Dinas Sosial."
-      />
+      {/* --- BAGIAN 1: BANNER JUDUL (biru ringkas, 25 Des 2026) --- */}
+      {/* Tombol "Ambil Nomor Antrean" dipindah ke banner (hanya pengunjung), menggantikan kartu ajakan besar di bawah */}
+      <div className="mb-6">
+        <BannerHalaman
+          ikon={FileText}
+          label={INSTANSI}
+          judul="Informasi Pelayanan"
+          keterangan="Persyaratan dokumen, alur pelayanan, dan jam operasional."
+          aksi={bolehAmbilAntrean && (
+            <button
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#0d5bc4] shadow-sm transition hover:bg-blue-50"
+            >
+              <Ticket size={18} />
+              Ambil Nomor Antrean
+              <ArrowRight size={16} />
+            </button>
+          )}
+        />
+      </div>
 
       {/* --- BAGIAN 2: PERSYARATAN & PETUNJUK (2 KOLOM) --- */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
 
         {/* Kolom Kiri: Persyaratan Pelayanan */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-7">
-          <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <FileText size={28} strokeWidth={2} className="text-[#1565c0]" />
-            <h3 className="text-xl font-bold text-[#0f1e33]">Persyaratan Pelayanan</h3>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <div className="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-100">
+            <FileText size={22} strokeWidth={2} className="text-[#1565c0]" />
+            <h3 className="text-lg font-bold text-[#0f1e33]">Persyaratan Pelayanan</h3>
           </div>
 
           {/* Pilihan layanan: saat diganti, daftar persyaratan ikut berubah */}
-          <label className="block font-semibold text-slate-800 mb-2">Pilih Layanan</label>
-          <div className="relative mb-5">
+          <label className="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Layanan</label>
+          <div className="relative mb-3">
             <select
               value={selectedLayanan}
               onChange={(e) => setSelectedLayanan(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-5 py-3.5 pr-12 font-medium text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-11 font-medium text-slate-800 shadow-sm focus:outline-none focus:border-[#1976d2] focus:ring-4 focus:ring-blue-100"
             >
               {/* Object.keys() mengambil seluruh nama layanan sebagai pilihan dropdown */}
               {Object.keys(dataPersyaratan).map((layanan) => (
                 <option key={layanan} value={layanan}>{layanan}</option>
               ))}
             </select>
-            <ChevronDown size={20} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#1565c0]" />
+            <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#1565c0]" />
           </div>
 
-          {/* Judul persyaratan dalam kotak biru muda */}
-          <div className="flex items-center gap-3 rounded-xl bg-blue-50 px-4 py-3 mb-2">
-            <FileText size={24} className="text-[#1565c0] flex-shrink-0" />
-            <h4 className="font-bold text-[#0f1e33]">Persyaratan {selectedLayanan}</h4>
-          </div>
-
-          {/* Daftar dokumen yang harus disiapkan */}
+          {/* Daftar dokumen yang harus disiapkan (kotak judul "Persyaratan ..." dihapus karena sama dengan pilihan di atas) */}
           <ul className="divide-y divide-slate-100">
             {(dataPersyaratan[selectedLayanan] || []).map((item, index) => (
-              <li key={index} className="flex items-start gap-3 py-3 text-slate-800">
-                <CheckCircle2 size={20} strokeWidth={2} className="text-green-600 flex-shrink-0 mt-0.5" />
+              <li key={index} className="flex items-start gap-2.5 py-2.5 text-sm text-slate-800">
+                <CheckCircle2 size={18} strokeWidth={2} className="text-green-600 flex-shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
             ))}
@@ -176,24 +183,24 @@ function InformasiPelayanan() {
         </div>
 
         {/* Kolom Kanan: Petunjuk Pelayanan (langkah bernomor dengan garis penghubung) */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-7">
-          <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
-            <Info size={28} strokeWidth={2} className="text-[#1565c0]" />
-            <h3 className="text-xl font-bold text-[#0f1e33]">Petunjuk Pelayanan</h3>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <div className="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-100">
+            <Info size={22} strokeWidth={2} className="text-[#1565c0]" />
+            <h3 className="text-lg font-bold text-[#0f1e33]">Petunjuk Pelayanan</h3>
           </div>
           <ol className="relative">
             {petunjukPelayanan.map((item, i) => (
-              <li key={item.nomor} className="relative flex gap-4 pb-5 last:pb-0">
+              <li key={item.nomor} className="relative flex gap-3 pb-4 last:pb-0">
                 {/* Garis tegak penghubung antar nomor (tidak ada di langkah terakhir) */}
                 {i < petunjukPelayanan.length - 1 && (
-                  <span className="absolute left-[18px] top-10 bottom-0 w-0.5 bg-blue-100" aria-hidden="true" />
+                  <span className="absolute left-[15px] top-8 bottom-0 w-0.5 bg-blue-100" aria-hidden="true" />
                 )}
                 {/* Bulatan nomor langkah */}
-                <span className="relative z-10 flex w-9 h-9 flex-shrink-0 items-center justify-center rounded-full bg-[#1976d2] font-bold text-white ring-4 ring-blue-100">
+                <span className="relative z-10 flex w-8 h-8 flex-shrink-0 items-center justify-center rounded-full bg-[#1976d2] text-sm font-bold text-white ring-4 ring-blue-100">
                   {item.nomor}
                 </span>
                 <div>
-                  <h4 className="font-bold text-[#0f1e33]">{item.title}</h4>
+                  <h4 className="text-sm font-bold text-[#0f1e33]">{item.title}</h4>
                   <p className="text-sm text-slate-600">{item.deskripsi}</p>
                 </div>
               </li>
@@ -202,63 +209,28 @@ function InformasiPelayanan() {
         </div>
       </div>
 
-      {/* --- BAGIAN 3: INFORMASI OPERASIONAL & AJAKAN AMBIL ANTREAN --- */}
-      <div className={`grid grid-cols-1 ${bolehAmbilAntrean ? 'lg:grid-cols-2' : ''} gap-6`}>
-
-        {/* Kartu Informasi Operasional (Hari, Jam, Lokasi) */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-7">
-          <div className="flex items-center gap-3 mb-5">
-            <Clock size={28} strokeWidth={2} className="text-[#1565c0]" />
-            <h3 className="text-xl font-bold text-[#0f1e33]">Informasi Operasional</h3>
-          </div>
-          <div className="space-y-3">
-            {[
-              [Calendar, 'Hari Pelayanan', HARI_LAYANAN],
-              [Clock, 'Jam Operasional', JAM_LAYANAN],
-              [MapPin, 'Lokasi', ALAMAT_KANTOR],
-            ].map(([Ikon, label, nilai]) => (
-              <div key={label} className="flex items-center gap-4 rounded-xl bg-slate-50 px-5 py-4">
-                <Ikon size={24} strokeWidth={2} className="text-[#1565c0] flex-shrink-0" />
-                <div>
-                  <span className="block text-sm text-slate-600">{label}</span>
-                  <span className="block font-bold text-[#0f1e33]">{nilai}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* --- BAGIAN 3: INFORMASI OPERASIONAL (satu baris, 3 kotak kecil) --- */}
+      {/* Kartu ajakan besar "Siap Mendapatkan Pelayanan?" dihapus (25 Des 2026); tombolnya pindah ke banner */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+        <div className="flex items-center gap-2.5 mb-3">
+          <Clock size={22} strokeWidth={2} className="text-[#1565c0]" />
+          <h3 className="text-lg font-bold text-[#0f1e33]">Informasi Operasional</h3>
         </div>
-
-        {/* Kartu ajakan (hanya untuk pengunjung, karena petugas tidak mengambil antrean) */}
-        {bolehAmbilAntrean && (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d5bc4] to-[#3b8de8] p-7 sm:p-8 text-white flex items-center">
-            {/* Hiasan gelombang tipis di bagian bawah */}
-            <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 70 C 150 20, 300 110, 600 40 L 600 100 L 0 100 Z" fill="#ffffff" opacity="0.12" />
-            </svg>
-            <div className="relative flex flex-col sm:flex-row items-center gap-6 w-full">
-              {/* Kotak ikon tiket */}
-              <div className="flex w-24 h-24 flex-shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                <Ticket size={52} strokeWidth={1.6} />
-              </div>
-              <span className="hidden sm:block w-px self-stretch bg-white/40" aria-hidden="true" />
-              <div className="text-center sm:text-left">
-                <h3 className="text-2xl font-extrabold leading-tight">Siap Mendapatkan Pelayanan?</h3>
-                <p className="mt-2 text-blue-50">
-                  Ambil nomor antrean sekarang dan dapatkan layanan dengan lebih cepat dan teratur.
-                </p>
-                {/* Tombol menuju Dashboard (tempat memilih layanan & ambil antrean) */}
-                <button
-                  onClick={() => navigate('/')}
-                  className="mt-5 inline-flex items-center gap-3 rounded-xl bg-white px-7 py-3 font-bold text-[#0d5bc4] hover:bg-blue-50 transition"
-                >
-                  <Ticket size={22} />
-                  Ambil Nomor Antrean
-                  <ArrowRight size={20} />
-                </button>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[
+            [Calendar, 'Hari Pelayanan', HARI_LAYANAN],
+            [Clock, 'Jam Operasional', JAM_LAYANAN],
+            [MapPin, 'Lokasi', ALAMAT_KANTOR],
+          ].map(([Ikon, label, nilai]) => (
+            <div key={label} className="flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-3">
+              <Ikon size={20} strokeWidth={2} className="text-[#1565c0] flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="block text-xs text-slate-500">{label}</span>
+                <span className="block text-sm font-bold text-[#0f1e33]">{nilai}</span>
               </div>
             </div>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
     </div>
   )
