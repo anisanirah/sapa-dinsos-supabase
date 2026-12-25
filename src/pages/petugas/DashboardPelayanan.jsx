@@ -20,7 +20,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   // Ikon-ikon dari lucide-react
   Megaphone, Play, CheckCircle2, UserX, ListOrdered, Loader2, Volume2, VolumeX, Users, Repeat, AlertTriangle,
-  ChevronDown, Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText, FileCheck2,
+  Phone, ClipboardList, FileX2, Pencil, MapPin, FileText, Clock3, MessageSquareText, FileCheck2,
 } from 'lucide-react'
 // Kotak pilihan layanan yang dikelompokkan per jenis (dipakai saat mengubah jenis layanan)
 import PilihLayanan from '../../components/PilihLayanan'
@@ -40,7 +40,7 @@ import { useToast } from '../../components/ToastProvider'
 import { useDialog } from '../../components/DialogProvider'
 // Komponen kecil bersama untuk dashboard petugas
 import {
-  BannerSapaan, StatCard, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing,
+  BannerSapaan, StatRingkas, PilihLoket, BadgeStatus, BadgeJenis, PesanGagal, usePolling, bunyiTing,
   // Untuk pengunjung ditolak yang kembali dengan persyaratan lengkap
   BadgeKembali, lanjutkanPersyaratanLengkap, hariIniWib,
 } from './komponen'
@@ -340,21 +340,14 @@ export default function DashboardPelayanan() {
         subjudul="Daftar antrean diperbarui otomatis setiap 5 detik."
         aksi={(
           <>
-              {/* Pilihan nomor loket komputer ini (dibacakan & tampil di layar TV) */}
-              <div className="relative">
-                <select
-                  value={loket}
-                  onChange={(e) => ubahLoket(e.target.value)}
-                  aria-label="Nomor loket"
-                  title={loketAkun ? `Loket bawaan akun: ${loketAkun}. Boleh diganti sesuai loket tempat Anda bertugas.` : 'Pilih loket tempat Anda bertugas'}
-                  className="appearance-none rounded-xl border-0 bg-white pl-4 pr-10 py-2 font-bold text-[#0d47a1] shadow-sm focus:outline-none focus:ring-4 focus:ring-white/40"
-                >
-                  <option value="">Pilih Loket</option>
-                  {/* Jumlah loket di Dinsos: 5 (ubah JUMLAH_LOKET di atas bila bertambah/berkurang) */}
-                  {Array.from({ length: JUMLAH_LOKET }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Loket {n}</option>)}
-                </select>
-                <ChevronDown size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#0d47a1]" />
-              </div>
+              {/* Pilihan nomor loket komputer ini (tampil di layar TV). Memakai panel pilihan buatan sendiri
+                  (25 Des 2026) karena kotak pilihan bawaan browser tampilannya kaku. Jumlah loket: JUMLAH_LOKET */}
+              <PilihLoket
+                nilai={loket}
+                jumlah={JUMLAH_LOKET}
+                onPilih={ubahLoket}
+                judul={loketAkun ? `Loket bawaan akun: ${loketAkun}. Boleh diganti sesuai loket tempat Anda bertugas.` : 'Pilih loket tempat Anda bertugas'}
+              />
               {/* Nyalakan/matikan suara (bunyi antrean baru + pengumuman panggilan) */}
               <button
                 onClick={ubahSuara}
@@ -367,11 +360,21 @@ export default function DashboardPelayanan() {
         )}
       />
 
+      {/* ===== STATISTIK RINGKAS (25 Des 2026) =====
+          Dulu empat kartu besar di bawah; sekarang satu baris tipis di atas supaya angka langsung terlihat
+          tetapi kartu kerja (tombol Diterima / Tolak) tetap kelihatan tanpa scroll. */}
+      <StatRingkas daftar={[
+        { ikon: <ListOrdered size={18} />, warna: 'blue', label: 'Siap Dipanggil', nilai: stats?.terverifikasi ?? 0, ket: 'Sudah terverifikasi' },
+        { ikon: <Megaphone size={18} />, warna: 'orange', label: 'Sedang Diproses', nilai: (stats?.dipanggil ?? 0) + (stats?.dilayani ?? 0), ket: 'Dipanggil + dilayani' },
+        { ikon: <CheckCircle2 size={18} />, warna: 'green', label: 'Selesai Hari Ini', nilai: stats?.selesai ?? 0, ket: 'Semua loket' },
+        { ikon: <Users size={18} />, warna: 'red', label: 'Belum Verifikasi', nilai: stats?.menunggu ?? 0, ket: 'Masih di meja pendaftaran' },
+      ]} />
+
       {/* Peringatan jika nomor loket belum dipilih: tanpa ini panggilan TIDAK tampil di layar TV */}
       {!loket && (
         <div className="bg-red-50 border-2 border-red-200 rounded-xl p-3 flex items-start gap-3 text-sm font-semibold text-red-700">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-          <span>Pilih nomor loket dulu di banner biru atas (kotak &quot;Pilih Loket&quot;), supaya nomor yang dipanggil tampil di layar TV.</span>
+          <span>Pilih nomor loket dulu di banner biru atas (tombol &quot;Pilih Loket&quot;), supaya nomor yang dipanggil tampil di layar TV.</span>
         </div>
       )}
 
@@ -609,17 +612,6 @@ export default function DashboardPelayanan() {
           )}
         </div>
       </div>
-
-      {/* ===== EMPAT KARTU STATISTIK ===== */}
-      {/* Ditaruh di BAWAH kartu kerja supaya tombol Diterima / Tolak langsung terlihat tanpa scroll
-          (masukan Teh Yosi, uji coba 10 Des 2026) */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard icon={<ListOrdered size={26} />} color="blue" label="Siap Dipanggil" value={stats?.terverifikasi ?? 0} sub="Sudah terverifikasi" />
-        <StatCard icon={<Megaphone size={26} />} color="orange" label="Sedang Diproses" value={(stats?.dipanggil ?? 0) + (stats?.dilayani ?? 0)} sub="Dipanggil + dilayani" />
-        <StatCard icon={<CheckCircle2 size={26} />} color="green" label="Selesai Hari Ini" value={stats?.selesai ?? 0} sub="Semua loket" />
-        <StatCard icon={<Users size={26} />} color="red" label="Belum Verifikasi" value={stats?.menunggu ?? 0} sub="Masih di meja pendaftaran" />
-      </div>
-
 
       {/* ===== DITOLAK HARI INI: pengunjung bisa kembali dengan persyaratan lengkap ===== */}
       {ditolakHariIni.length > 0 && (

@@ -4,8 +4,10 @@
 // ========================================
 // useEffect = jalankan kode berkala; useRef = simpan nilai tanpa render ulang; useState = simpan data
 import { useEffect, useRef, useState } from 'react'
+// createPortal: menampilkan panel pilihan loket di luar banner (banner memotong isi yang keluar batas)
+import { createPortal } from 'react-dom'
 // Ikon tangan melambai
-import { Hand, CalendarDays, Clock } from 'lucide-react'
+import { Hand, CalendarDays, Clock, ChevronDown, Check, MonitorSpeaker } from 'lucide-react'
 // Warna & label status antrean
 import { WARNA_STATUS, labelStatus, pesanError } from '../../lib/antrean'
 // Klien API (penerjemah ke Supabase) untuk tombol "Persyaratan Lengkap"
@@ -90,6 +92,134 @@ export function BannerSapaan({ nama, subjudul, ringkas = false, judul, aksi }) {
           <div className="text-sm text-blue-50 mt-1">WIB</div>
         </div>
       </div>
+    </div>
+  )
+}
+
+// ========================================
+// PilihLoket (25 Des 2026): pengganti kotak pilihan bawaan browser yang tampilannya kaku.
+// Tombol putih "Loket 3" -> saat diklik muncul panel kecil berisi tombol Loket 1..jumlah.
+// Panel tertutup jika memilih loket, menekan Esc, atau mengklik di luar panel.
+// ========================================
+// Props:
+// - nilai    : nomor loket terpilih (teks, misal "3"; kosong = belum memilih)
+// - jumlah   : banyaknya loket (Dinsos: 5)
+// - onPilih  : fungsi(nomorBaru) saat loket dipilih
+// - judul    : teks keterangan saat kursor diarahkan ke tombol (opsional)
+export function PilihLoket({ nilai, jumlah, onPilih, judul }) {
+  // Terbuka/tertutupnya panel pilihan
+  const [buka, setBuka] = useState(false)
+  // Penanda tombol & panel, untuk mendeteksi klik di luar dan menghitung letak panel
+  const wadah = useRef(null)
+  const panel = useRef(null)
+  // Letak panel di layar (dihitung dari posisi tombol saat dibuka)
+  const [letak, setLetak] = useState({ top: 0, right: 0 })
+  const bukaTutup = () => {
+    if (!buka && wadah.current) {
+      const r = wadah.current.getBoundingClientRect()
+      setLetak({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) })
+    }
+    setBuka((b) => !b)
+  }
+
+  // Tutup panel saat klik di luar atau menekan tombol Esc
+  useEffect(() => {
+    if (!buka) return
+    const klikLuar = (e) => {
+      if (wadah.current?.contains(e.target) || panel.current?.contains(e.target)) return
+      setBuka(false)
+    }
+    const tekanEsc = (e) => { if (e.key === 'Escape') setBuka(false) }
+    // Saat halaman di-scroll / ukuran jendela berubah, panel ditutup agar tidak melayang di tempat yang salah
+    const tutup = () => setBuka(false)
+    document.addEventListener('mousedown', klikLuar)
+    document.addEventListener('keydown', tekanEsc)
+    window.addEventListener('scroll', tutup, true)
+    window.addEventListener('resize', tutup)
+    return () => {
+      document.removeEventListener('mousedown', klikLuar)
+      document.removeEventListener('keydown', tekanEsc)
+      window.removeEventListener('scroll', tutup, true)
+      window.removeEventListener('resize', tutup)
+    }
+  }, [buka])
+
+  return (
+    <div className="relative" ref={wadah}>
+      {/* Tombol utama: menampilkan loket yang sedang dipakai */}
+      <button
+        type="button"
+        onClick={bukaTutup}
+        aria-haspopup="listbox"
+        aria-expanded={buka}
+        title={judul}
+        className={`flex items-center gap-2 rounded-xl px-3.5 py-2 font-bold shadow-sm transition focus:outline-none focus:ring-4 focus:ring-white/40 ${nilai ? 'bg-white text-[#0d47a1] hover:bg-blue-50' : 'bg-amber-300 text-amber-950 hover:bg-amber-200'}`}
+      >
+        <MonitorSpeaker size={18} className="shrink-0" />
+        {nilai ? `Loket ${nilai}` : 'Pilih Loket'}
+        <ChevronDown size={16} className={`shrink-0 transition-transform ${buka ? 'rotate-180' : ''}`} />
+      </button>
+
+      {/* Panel pilihan loket: dipasang langsung di <body> (portal) dan diletakkan tepat di bawah tombol */}
+      {buka && createPortal(
+        <div ref={panel} style={{ position: 'fixed', top: letak.top, right: letak.right }} className="z-[1000] w-56 rounded-2xl border border-slate-100 bg-white p-3 text-slate-800 shadow-xl" role="listbox" aria-label="Pilih nomor loket">
+          <div className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Saya melayani di</div>
+          {/* Tombol nomor loket berjajar (lebih cepat dipilih daripada daftar panjang) */}
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: jumlah }, (_, i) => String(i + 1)).map((n) => {
+              const aktif = n === String(nilai)
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  role="option"
+                  aria-selected={aktif}
+                  onClick={() => { setBuka(false); if (!aktif) onPilih(n) }}
+                  className={`relative flex flex-col items-center rounded-xl border-2 py-2 transition ${aktif ? 'border-[#1565c0] bg-[#1565c0] text-white' : 'border-slate-200 hover:border-[#1976d2] hover:bg-blue-50'}`}
+                >
+                  <span className="text-[10px] font-semibold uppercase opacity-80">Loket</span>
+                  <span className="text-lg font-extrabold leading-none">{n}</span>
+                  {/* Tanda centang pada loket yang sedang dipakai */}
+                  {aktif && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white ring-2 ring-white">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  )
+}
+
+// ========================================
+// StatRingkas (25 Des 2026): empat angka statistik dalam SATU baris tipis di atas,
+// pengganti empat kartu besar di bawah. Tetap terlihat jelas tanpa mendorong kartu kerja ke bawah.
+// ========================================
+// Props: daftar = [{ ikon, label, nilai, ket, warna }] ; warna: blue | orange | green | red
+const WARNA_RINGKAS = {
+  blue: 'bg-blue-50 text-blue-600',
+  orange: 'bg-amber-100 text-amber-600',
+  green: 'bg-green-100 text-green-600',
+  red: 'bg-rose-100 text-rose-500',
+}
+export function StatRingkas({ daftar }) {
+  return (
+    <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm lg:grid-cols-4">
+      {daftar.map((d, i) => (
+        // Garis pemisah tipis antar angka (kiri pada layar lebar, atas pada baris kedua di HP)
+        <div key={d.label} title={d.ket} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'lg:border-l' : ''} ${i % 2 === 1 ? 'border-l lg:border-l' : ''} ${i >= 2 ? 'border-t lg:border-t-0' : ''} border-slate-100`}>
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${WARNA_RINGKAS[d.warna] || WARNA_RINGKAS.blue}`}>{d.ikon}</span>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-xs font-medium text-slate-500">{d.label}</div>
+            <div className="text-xl font-extrabold tabular-nums text-[#0f1e33]">{d.nilai}</div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
