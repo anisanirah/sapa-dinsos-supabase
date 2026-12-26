@@ -21,7 +21,7 @@ export const SERI = {
   // Palet CERAH & ceria (permintaan 10 Des 2026); Ditolak = merah cabai segar
   diterima: { label: 'Diterima', warna: '#2EE59D', gelap: '#00B86B', latar: '#e9fdf4' },
   ditolak: { label: 'Ditolak', warna: '#FF4040', gelap: '#E10600', latar: '#fff0ef' },
-  tidak_hadir: { label: 'Tidak hadir', warna: '#FFC233', gelap: '#FF8A00', latar: '#fff7e6' },
+  tidak_hadir: { label: 'Tidak hadir / batal', warna: '#FFC233', gelap: '#FF8A00', latar: '#fff7e6' },
   diproses: { label: 'Sedang dilayani', warna: '#5CC8FF', gelap: '#1E90FF', latar: '#eaf7ff' },
   menunggu: { label: 'Menunggu', warna: '#FF8AD0', gelap: '#F0359E', latar: '#fff0f8' },
 }
@@ -193,7 +193,7 @@ const PILIHAN = [
   { kunci: 'semua', label: 'Semua' },
   { kunci: 'diterima', label: 'Diterima' },
   { kunci: 'ditolak', label: 'Ditolak' },
-  { kunci: 'tidak_hadir', label: 'Tidak hadir' },
+  { kunci: 'tidak_hadir', label: 'Tidak hadir / batal' }, // termasuk antrean yang dibatalkan
 ]
 
 // ---------- KARTU GRAFIK LENGKAP ----------
