@@ -351,7 +351,8 @@ export function unduhExcelKunjungan({ dari, sampai, data, petugas, label = '' })
       baris: barisBersih(petugas),
     },
   ])
-  unduhBlob(blob, `Data-Kunjungan${label ? `-${label.replace(/\s+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.xlsx`)
+  // Spasi dan garis miring (/) pada nama saringan diganti "-" agar nama file sah di Windows
+  unduhBlob(blob, `Data-Kunjungan${label ? `-${label.replace(/[\s/\\]+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.xlsx`)
 }
 
 // ---------- UNDUH PDF ----------
@@ -500,5 +501,6 @@ export async function unduhPdfKunjungan({ dari, sampai, data, petugas, label = '
     doc.text(`Halaman ${i} dari ${n}`, L - M, T - 8, { align: 'right' })
     doc.setTextColor(0, 0, 0)
   }
-  doc.save(`Data-Kunjungan${label ? `-${label.replace(/\s+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.pdf`)
+  // Spasi dan garis miring (/) diganti "-" agar nama file sah
+  doc.save(`Data-Kunjungan${label ? `-${label.replace(/[\s/\\]+/g, '-')}` : ''}_${akhiranFile(dari, sampai)}.pdf`)
 }
