@@ -55,7 +55,10 @@ const WARNA_STATUS = {
 }
 
 // Pilihan saringan status
-const SARINGAN = ['Semua', 'Diterima', 'Ditolak', 'Tidak hadir', 'Masih diproses']
+// "Tidak hadir / batal" mencakup pengunjung yang tidak hadir saat dipanggil DAN antrean yang dibatalkan
+// (misalnya dibatalkan pengunjung atau ditutup otomatis di akhir hari), sama seperti kartu ringkasan di atas.
+const BATAL = 'Tidak hadir / batal'
+const SARINGAN = ['Semua', 'Diterima', 'Ditolak', BATAL, 'Masih diproses']
 
 // Kelompok hasil satu pengunjung untuk grafik:
 // diterima / ditolak / tidak_hadir (termasuk dibatalkan) / diproses (dipanggil, dilayani) / menunggu
@@ -252,7 +255,10 @@ export default function DataKunjungan({ mode = 'petugas' }) {
     return hasil.data.filter((d) => {
       const s = teksStatus(d)
       const cocokStatus = saring === 'Semua'
-        || (saring === 'Masih diproses' ? !['Diterima', 'Ditolak', 'Tidak hadir', 'Dibatalkan'].includes(s) : s === saring)
+        || (saring === 'Masih diproses' ? !['Diterima', 'Ditolak', 'Tidak hadir', 'Dibatalkan'].includes(s)
+          // Saringan "Tidak hadir / batal" menampilkan status "Tidak hadir" maupun "Dibatalkan"
+          : saring === BATAL ? (s === 'Tidak hadir' || s === 'Dibatalkan')
+          : s === saring)
       const cocokCari = !k || [d.nama_pengunjung, d.no_telp, d.kecamatan, d.desa_kelurahan, d.nama_layanan, d.nomor_antrean, d.petugas]
         .some((v) => String(v || '').toLowerCase().includes(k))
       return cocokStatus && cocokCari
@@ -274,8 +280,10 @@ export default function DataKunjungan({ mode = 'petugas' }) {
       // Kirim nama, NIP, dan peran akun untuk kolom "Dibuat oleh" di PDF
       else await unduhPdfKunjungan(isi, { nama: user?.profile?.nama || user?.name, nip: user?.profile?.nip, role: user?.profile?.role })
       toast.success(`File ${jenis === 'excel' ? 'Excel' : 'PDF'}${label ? ` (${label})` : ''} berhasil diunduh.`)
-    } catch {
-      toast.error('Gagal membuat file. Coba lagi.')
+    } catch (err) {
+      // Catat penyebabnya di Console (F12) agar mudah dicari bila terjadi lagi
+      console.error('Gagal membuat file:', err)
+      toast.error('Gagal membuat file. Tekan Ctrl+F5 (muat ulang) lalu coba lagi.')
     } finally {
       setMengunduh('')
     }
