@@ -5,6 +5,8 @@
 // ========================================
 // Link = pindah halaman tanpa memuat ulang browser
 import { Link } from 'react-router-dom'
+// Tulisan kecil hak cipta & nama pengembang
+import KreditPengembang from './KreditPengembang'
 
 // Props: ikon, judul, deskripsi, dan isi (children)
 export default function KartuPublik({ ikon, judul, deskripsi, children }) {
@@ -44,6 +46,8 @@ export default function KartuPublik({ ikon, judul, deskripsi, children }) {
           {children}
         </div>
       </main>
+      {/* Hak cipta instansi + nama pengembang di bagian paling bawah */}
+      <KreditPengembang />
     </div>
   )
 }
