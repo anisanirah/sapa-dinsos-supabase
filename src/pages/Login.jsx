@@ -32,6 +32,8 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react'
+// Tulisan kecil hak cipta & nama pengembang
+import KreditPengembang from '../components/KreditPengembang'
 
 // Halaman tujuan setelah login, ditentukan oleh role dari database
 const HALAMAN_ROLE = {
@@ -204,7 +206,7 @@ export default function Login() {
     }`
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:flex lg:items-center lg:justify-center lg:p-8">
+    <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:flex lg:flex-col lg:items-center lg:justify-center lg:p-8">
       <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-2">
 
         {/* ===== KOLOM KIRI: identitas dan informasi sistem (disembunyikan di layar kecil) ===== */}
@@ -442,6 +444,8 @@ export default function Login() {
           </div>
         </section>
       </div>
+      {/* Hak cipta instansi + nama pengembang di bagian paling bawah */}
+      <KreditPengembang className="mt-4" />
     </div>
   )
 }

@@ -18,6 +18,8 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react'
+// Tulisan kecil hak cipta & nama pengembang
+import KreditPengembang from '../components/KreditPengembang'
 
 // Halaman pendaftaran akun PENGUNJUNG.
 // Akun petugas tidak dibuat di sini (dibuat pengelola lewat supabase/04_data_awal.sql).
@@ -285,6 +287,8 @@ export default function Register() {
           </p>
         </div>
       </main>
+      {/* Hak cipta instansi + nama pengembang di bagian paling bawah */}
+      <KreditPengembang />
     </div>
   )
 }

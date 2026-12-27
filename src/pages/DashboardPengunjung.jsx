@@ -416,8 +416,8 @@ function DashboardPengunjung() {
       {/* ======================================== */}
       {/* BAGIAN 4: KAKI HALAMAN (footer) */}
       {/* ======================================== */}
-      <footer className="flex flex-col sm:flex-row sm:justify-between gap-2 border-t border-slate-200 pt-5 text-sm text-slate-600">
-        <span>© {new Date().getFullYear()} {INSTANSI}. All rights reserved.</span>
+      {/* Baris hak cipta dipindah ke KreditPengembang (tampil di bawah semua halaman), di sini tinggal slogan */}
+      <footer className="border-t border-slate-200 pt-5 text-center text-sm text-slate-600">
         <span>{NAMA_APLIKASI} – Pelayanan Mudah, Cepat, dan Transparan.</span>
       </footer>
 
