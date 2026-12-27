@@ -55,6 +55,8 @@ import RiwayatPerubahan from './pages/RiwayatPerubahan'
 import KelolaPemantau from './pages/KelolaPemantau'
 // Halaman Kelola Petugas (hanya pemantau pengelola, misalnya Ibu Sekdis)
 import KelolaPetugas from './pages/KelolaPetugas'
+// Tulisan kecil hak cipta & nama pengembang (tampil di bawah semua halaman)
+import KreditPengembang from './components/KreditPengembang'
 
 // Daftar role petugas
 const ROLE_PETUGAS = ['petugas_pendaftaran', 'petugas_pelayanan']
@@ -76,6 +78,8 @@ function AppLayout({ children }) {
         {menuTerbuka && <div className="sidebar-latar" onClick={() => setMenuTerbuka(false)} />}
         <main className="app-content">
           {children}
+          {/* Hak cipta instansi + nama pengembang di bawah setiap halaman setelah login */}
+          <KreditPengembang className="mt-6" />
         </main>
       </div>
     </div>
